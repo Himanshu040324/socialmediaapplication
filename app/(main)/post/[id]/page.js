@@ -13,18 +13,19 @@ export default async function PostPage({ params }) {
   if (!user) redirect("/login");
 
   const { data: post } = await supabase
-    .from("posts")
-    .select(`
-      id, title, body, image_url, link_url, type, created_at,
-      is_removed,
-      author_id,
-      profiles!posts_author_id_fkey(username),
-      communities(id, name, created_by),
-      votes(user_id, value),
-      flairs(id, name, color)
-    `)
-    .eq("id", id)
-    .single();
+  .from("posts")
+  .select(`
+    id, title, body, image_url, link_url, type, created_at,
+    is_removed,
+    author_id,
+    score,
+    profiles!posts_author_id_fkey(username),
+    communities(id, name, created_by),
+    votes(user_id, value),
+    flairs(id, name, color)
+  `)
+  .eq("id", id)
+  .single();
 
   if (!post) redirect("/feed");
 
@@ -45,8 +46,8 @@ export default async function PostPage({ params }) {
 
   if (post.is_removed && !isMod) redirect(`/c/${communityName}`);
 
-  const score    = post.votes?.reduce((sum, v) => sum + v.value, 0) ?? 0;
-  const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
+  const score    = post.score ?? 0;
+const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
 
   // Unwrap flair from array (Supabase FK join returns array)
   const flair = Array.isArray(post.flairs) ? post.flairs[0] ?? null : post.flairs ?? null

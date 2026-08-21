@@ -19,30 +19,23 @@ export default async function OwnProfilePage() {
   if (!profile) redirect("/login");
 
   // Karma = sum of all votes received on the user's posts
-  const { data: karmaData } = await supabase
-    .from("votes")
-    .select("value, posts!inner(author_id)")
-    .eq("posts.author_id", user.id);
-
-  const karma = karmaData?.reduce((sum, v) => sum + v.value, 0) ?? 0;
-
   // Posts by this user
   const { data: posts } = await supabase
     .from("posts")
     .select(
       `
-      id, title, body, image_url, link_url, type, created_at,
-      communities(id, name),
-      votes(value),
-      comments(id)
-    `,
+    id, title, body, image_url, link_url, type, created_at,
+    score,
+    communities(id, name),
+    comments(id)
+  `,
     )
     .eq("author_id", user.id)
     .order("created_at", { ascending: false });
 
   const enrichedPosts = (posts ?? []).map((p) => ({
     ...p,
-    score: p.votes?.reduce((sum, v) => sum + v.value, 0) ?? 0,
+    score: p.score ?? 0,
     commentCount: p.comments?.length ?? 0,
   }));
 

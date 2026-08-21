@@ -29,22 +29,25 @@ export default async function PublicProfilePage({ params }) {
   const karma = karmaData?.reduce((sum, v) => sum + v.value, 0) ?? 0;
 
   // Posts
+  // Posts
   const { data: posts } = await supabase
     .from("posts")
     .select(
       `
-      id, title, body, image_url, link_url, type, created_at,
-      communities(id, name),
-      votes(value),
-      comments(id)
-    `,
+    id, title, body, image_url, link_url, type, created_at,
+    score,
+    communities(id, name),
+    votes(user_id, value),
+    comments(id)
+  `,
     )
     .eq("author_id", profile.id)
     .order("created_at", { ascending: false });
 
   const enrichedPosts = (posts ?? []).map((p) => ({
     ...p,
-    score: p.votes?.reduce((sum, v) => sum + v.value, 0) ?? 0,
+    score: p.score ?? 0,
+    userVote: p.votes?.find((v) => v.user_id === user.id)?.value ?? 0,
     commentCount: p.comments?.length ?? 0,
   }));
 
