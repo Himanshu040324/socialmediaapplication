@@ -13,6 +13,7 @@ export default function FormError({ message }) {
       </div>
       <style>{`
         .error-box { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: rgba(240,80,80,0.08); border: 0.5px solid rgba(240,80,80,0.25); border-radius: 8px; font-size: 13px; color: #f07090; }
+        .error-box svg { flex-shrink: 0; }
       `}</style>
     </>
   );
