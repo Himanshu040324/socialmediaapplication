@@ -2,6 +2,7 @@
 
 import { createClient }   from '@/utils/supabase/server'
 import { getAdminAccess } from '@/lib/adminAuth'
+import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
 
 // ─── Guard: caller must be a platform admin ───────────────────────────────────
@@ -52,15 +53,19 @@ export async function adminRestorePost(postId) {
 }
 
 // ─── Globally ban a user ──────────────────────────────────────────────────────
-export async function adminBanUser(targetUserId) {
+// The banned person sees the reason on the ban page.
+export async function adminBanUser(targetUserId, reason = '') {
   const supabase = await createClient()
   const admin    = await assertAdmin()
 
   if (targetUserId === admin.id) return { error: 'Cannot ban yourself' }
 
+  const { reason: banReason, error: reasonError } = parseBanReason(reason)
+  if (reasonError) return { error: reasonError }
+
   const result = await supabase
     .from('profiles')
-    .update({ is_banned: true })
+    .update({ is_banned: true, ban_reason: banReason })
     .eq('id', targetUserId)
     .select('id')
 
@@ -74,7 +79,7 @@ export async function adminUnbanUser(targetUserId) {
 
   const result = await supabase
     .from('profiles')
-    .update({ is_banned: false })
+    .update({ is_banned: false, ban_reason: null })
     .eq('id', targetUserId)
     .select('id')
 

@@ -4,8 +4,10 @@ import Link               from "next/link";
 import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
+import BanNotice          from "@/components/bans/BanNotice";
 import { requireUser } from "@/lib/auth";
 import { COMMENT_COLUMNS } from "@/lib/comments";
+import { getCommunityBan } from "@/lib/communityBans";
 import { getUserVote } from "@/lib/votes";
 import { sanitizePostHtml } from "@/lib/sanitizeHtml";
 
@@ -36,16 +38,11 @@ export default async function PostPage({ params }) {
   const communityName = post.communities?.name
   const isMod         = user.id === post.communities?.created_by
 
-  // Ban check
-  if (!isMod) {
-    const { data: ban } = await supabase
-      .from("community_bans")
-      .select("id")
-      .eq("community_id", communityId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (ban) redirect(`/c/${communityName}`);
-  }
+  // A banned person can still read the post. The creator can't be banned.
+  const ban = isMod
+    ? null
+    : await getCommunityBan(supabase, communityId, user.id);
+  const isBanned = ban !== null;
 
   if (post.is_removed && !isMod) redirect(`/c/${communityName}`);
 
@@ -75,6 +72,8 @@ export default async function PostPage({ params }) {
         c/{communityName}
       </Link>
 
+      {isBanned && <BanNotice communityName={communityName} reason={ban.reason} />}
+
       {/* Removed notice (mods only) */}
       {post.is_removed && isMod && (
         <div className="mb-4 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/20 bg-red-500/5">
@@ -95,6 +94,7 @@ export default async function PostPage({ params }) {
             postId={post.id}
             initialScore={post.score}
             initialVote={getUserVote(post.votes, user.id)}
+            readOnly={isBanned}
           />
 
           <div className="flex-1 p-6 min-w-0">
@@ -183,6 +183,7 @@ export default async function PostPage({ params }) {
         communityId={communityId}
         communityName={communityName}
         isMod={isMod}
+        readOnly={isBanned}
       />
     </div>
   );

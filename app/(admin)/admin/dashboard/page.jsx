@@ -29,7 +29,7 @@ export default async function AdminDashboardPage() {
     // All users with post count
     supabase
       .from("profiles")
-      .select("id, username, created_at, role, is_banned")
+      .select("id, username, created_at, role, is_banned, ban_reason")
       .order("created_at", { ascending: false }),
 
     // All communities with creator profile

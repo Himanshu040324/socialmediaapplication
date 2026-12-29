@@ -1,60 +1,9 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import CommunityPage from "@/components/CommunityPage";
 import { requireUser } from "@/lib/auth";
+import { getBannedUsers, getCommunityBan } from "@/lib/communityBans";
 import { getUserVote } from "@/lib/votes";
-
-function BannedView({ communityName, reason }) {
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-24 font-sans flex flex-col items-center text-center gap-4">
-      <div
-        className="w-14 h-14 rounded-2xl flex items-center justify-center border"
-        style={{
-          background: "rgba(208,111,203,0.08)",
-          borderColor: "rgba(208,111,203,0.25)",
-        }}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <circle
-            cx="12"
-            cy="12"
-            r="9"
-            stroke="var(--mv-pink)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M6 6l12 12"
-            stroke="var(--mv-pink)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
-      <h1 className="text-lg font-bold text-mv-text">
-        You're banned from c/{communityName}
-      </h1>
-      <p className="text-sm text-mv-muted max-w-sm">
-        You have been banned from this community and cannot view or participate
-        in it.
-      </p>
-      {reason && (
-        <div className="bg-mv-surface border border-mv-border rounded-xl px-5 py-3 max-w-sm w-full text-left">
-          <p className="text-xs font-semibold text-mv-dim uppercase tracking-wide mb-1">
-            Reason
-          </p>
-          <p className="text-sm text-mv-muted">{reason}</p>
-        </div>
-      )}
-      <Link
-        href="/feed"
-        className="mt-2 text-xs text-mv-accent border border-mv-border hover:border-mv-primary px-5 py-2 rounded-xl transition-colors"
-      >
-        Back to Feed
-      </Link>
-    </div>
-  );
-}
 
 export default async function CommunityPageRoute({ params }) {
   const { name } = await params;
@@ -78,18 +27,11 @@ export default async function CommunityPageRoute({ params }) {
 
   const isCreator = user.id === community.created_by;
 
-  // Ban check
-  if (!isCreator) {
-    const { data: ban } = await supabase
-      .from("community_bans")
-      .select("reason")
-      .eq("community_id", community.id)
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (ban)
-      return <BannedView communityName={community.name} reason={ban.reason} />;
-  }
+  // A banned person can still read the community. Its creator can't be banned.
+  const ban = isCreator
+    ? null
+    : await getCommunityBan(supabase, community.id, user.id);
+  const bans = isCreator ? await getBannedUsers(supabase, community.id) : [];
 
   const { count: memberCount } = await supabase
     .from("community_members")
@@ -149,6 +91,8 @@ export default async function CommunityPageRoute({ params }) {
       posts={enrichedPosts}
       flairs={flairs ?? []}
       userId={user.id}
+      ban={ban}
+      bans={bans}
     />
   );
 }

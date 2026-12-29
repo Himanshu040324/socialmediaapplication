@@ -2,6 +2,7 @@ import { createClient }    from "@/utils/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import SubmitPostClient   from "@/components/SubmitPostClient";
 import { requireUser } from "@/lib/auth";
+import { getCommunityBan } from "@/lib/communityBans";
 
 export default async function SubmitPostPage({ params }) {
   const { name } = await params;
@@ -33,6 +34,10 @@ export default async function SubmitPostPage({ params }) {
 
   const canPost = !!membership || communityRow?.created_by === user.id;
   if (!canPost) redirect(`/c/${name}`);
+
+  // The community page tells them about the ban.
+  const ban = await getCommunityBan(supabase, community.id, user.id);
+  if (ban) redirect(`/c/${name}`);
 
   // Fetch this community's flairs so the form can show the picker
   const { data: flairs } = await supabase
