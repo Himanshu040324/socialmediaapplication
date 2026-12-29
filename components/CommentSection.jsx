@@ -12,7 +12,6 @@ import { addComment, countComments } from "@/lib/comments";
 import { getUserVote } from "@/lib/votes";
 
 const MAX_DEPTH = 6;
-const INDENT_PX = 20;
 
 const OWNER_BUTTON =
   "text-xs font-medium text-mv-dim hover:text-mv-accent transition-colors disabled:pointer-events-none disabled:opacity-40";
@@ -49,7 +48,10 @@ function Comment({ comment, thread, depth = 0 }) {
 
   const replies = thread.comments.filter((c) => c.parent_comment_id === comment.id);
   const hasReplies = replies.length > 0;
-  const clampedDepth = Math.min(depth, MAX_DEPTH);
+  // Replies move to the right, less so on small screens. The deepest ones stay in line
+  // with each other, or there would be no room left for their text.
+  const isIndented = depth > 0 && depth <= MAX_DEPTH;
+  const wrapperClass = isIndented ? "mt-2.5 md:ml-5" : "mt-2.5";
   const isOwn = comment.author_id === userId;
 
   async function handleReply(e) {
@@ -86,13 +88,10 @@ function Comment({ comment, thread, depth = 0 }) {
   // ── Placeholder for a deleted comment, or a removed one (non-mod view) ──────
   if (comment.deleted_at || (isRemoved && !isMod)) {
     return (
-      <div
-        style={{ marginLeft: depth > 0 ? `${INDENT_PX}px` : "0" }}
-        className="mt-2.5"
-      >
+      <div className={wrapperClass}>
         <div className="flex gap-0 min-w-0">
-          {depth > 0 && (
-            <div className="w-4 shrink-0 flex justify-center mr-2 self-stretch">
+          {isIndented && (
+            <div className="w-4 shrink-0 flex justify-center md:mr-2 self-stretch">
               <div className="w-px bg-mv-border h-full" />
             </div>
           )}
@@ -114,17 +113,14 @@ function Comment({ comment, thread, depth = 0 }) {
 
   // ── Full comment ───────────────────────────────────────────────────────────
   return (
-    <div
-      style={{ marginLeft: depth > 0 ? `${INDENT_PX}px` : "0" }}
-      className="mt-2.5"
-    >
+    <div className={wrapperClass}>
       <div className="flex gap-0 min-w-0">
         {/* Thread line */}
-        {depth > 0 && (
+        {isIndented && (
           <button
             onClick={() => setCollapsed((p) => !p)}
             aria-label={collapsed ? "Expand thread" : "Collapse thread"}
-            className="w-4 shrink-0 flex justify-center group cursor-pointer self-stretch py-0 border-none bg-transparent mr-2"
+            className="w-4 shrink-0 flex justify-center group cursor-pointer self-stretch py-0 border-none bg-transparent md:mr-2"
           >
             <div
               className={`w-px transition-colors duration-150 h-full
@@ -183,7 +179,7 @@ function Comment({ comment, thread, depth = 0 }) {
                   </span>
                 </>
               )}
-              {clampedDepth >= MAX_DEPTH && (
+              {depth >= MAX_DEPTH && (
                 <span className="text-xs text-mv-dim bg-mv-surface-2 border border-mv-border rounded px-1.5 py-0.5">
                   deep thread
                 </span>
@@ -202,7 +198,7 @@ function Comment({ comment, thread, depth = 0 }) {
           </div>
 
           {/* Action bar */}
-          <div className="flex items-center gap-3 mt-1.5 px-1 flex-wrap">
+          <div className="flex items-center gap-2 md:gap-3 mt-1.5 px-1 flex-wrap">
             <VoteButtons
               commentId={comment.id}
               initialScore={comment.score}

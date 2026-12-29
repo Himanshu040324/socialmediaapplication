@@ -45,8 +45,8 @@ function ImageUploadField({ label, currentUrl, bucket, userId, onUploaded }) {
 
       {/* Preview */}
       {preview && (
-        <div className={`w-full overflow-hidden border border-mv-border rounded-xl
-          ${bucket === 'avatars' ? 'w-16 h-16 rounded-full' : 'h-24'}`}
+        <div className={`overflow-hidden border border-mv-border
+          ${bucket === 'avatars' ? 'w-16 h-16 rounded-full' : 'w-full h-24 rounded-xl'}`}
         >
           <img
             src={preview}
@@ -131,7 +131,7 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       {/* Modal */}
-      <div className="bg-mv-surface border border-mv-border rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div className="bg-mv-surface border border-mv-border rounded-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden shadow-2xl">
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-mv-border">
@@ -147,7 +147,7 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
         </div>
 
         {/* Body */}
-        <div className="px-5 py-4 space-y-5">
+        <div className="px-5 py-4 space-y-5 min-h-0 overflow-y-auto overscroll-contain">
 
           {/* Banner upload */}
           <ImageUploadField

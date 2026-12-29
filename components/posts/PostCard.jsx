@@ -13,8 +13,8 @@ function Dot() {
 
 function LinkPill({ url }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-mv-accent border border-mv-border bg-mv-surface-2 px-3 py-1 rounded-lg mb-2 truncate max-w-xs">
-      <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+    <span className="inline-flex items-center gap-1.5 text-xs text-mv-accent border border-mv-border bg-mv-surface-2 px-3 py-1 rounded-lg mb-2 max-w-full sm:max-w-xs">
+      <svg width="11" height="11" viewBox="0 0 14 14" fill="none" className="shrink-0">
         <path
           d="M5.5 8.5a3.5 3.5 0 005 0l2-2a3.5 3.5 0 00-5-5L6.5 2.5"
           stroke="currentColor"
@@ -28,7 +28,7 @@ function LinkPill({ url }) {
           strokeLinecap="round"
         />
       </svg>
-      {url}
+      <span className="truncate">{url}</span>
     </span>
   );
 }
@@ -115,7 +115,7 @@ export default function PostCard({
             {post.flair && (
               <>
                 <Dot />
-                <div onClick={(e) => e.stopPropagation()}>
+                <div className="min-w-0" onClick={(e) => e.stopPropagation()}>
                   <FlairBadge
                     name={post.flair.name}
                     color={post.flair.color}

@@ -36,15 +36,16 @@ function StatCard({ icon, label, value, sub, accent = '#7c6fe0' }) {
   return (
     <div style={{
       background: 'var(--mv-surface)', border: '1px solid var(--mv-border)',
-      borderRadius: '14px', padding: '18px 20px', flex: 1, minWidth: 0,
-      display: 'flex', alignItems: 'center', gap: '14px',
+      borderRadius: '14px', padding: '18px 20px',
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px',
     }}>
       <div style={{
         width: '42px', height: '42px', borderRadius: '11px', flexShrink: 0,
         background: accent + '18', border: `1px solid ${accent}30`,
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px',
       }}>{icon}</div>
-      <div style={{ minWidth: 0 }}>
+      {/* Goes below the icon when there is no room next to it. */}
+      <div style={{ flex: '1 1 70px' }}>
         <p style={{ fontSize: '22px', fontWeight: 700, color: 'var(--mv-text)', fontFamily: 'Syne, sans-serif', lineHeight: 1, margin: 0 }}>
           {formatNum(value)}
         </p>
@@ -107,10 +108,11 @@ function ActionBtn({ onClick, disabled, color = '#f87171', children }) {
 }
 
 // ─── Table wrapper ────────────────────────────────────────────────────────────
+// On small screens the table keeps its size and scrolls inside its own box.
 function Table({ children }) {
   return (
-    <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid var(--mv-border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'Syne, sans-serif' }}>
+    <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid var(--mv-border)', containerType: 'inline-size' }}>
+      <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', fontFamily: 'Syne, sans-serif' }}>
         {children}
       </table>
     </div>
@@ -198,7 +200,7 @@ function UserRow({ user, canBan, onUpdated }) {
             {user.is_banned ? 'Banned' : 'Active'}
           </span>
           {user.ban_reason && (
-            <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--mv-dim)' }}>{user.ban_reason}</p>
+            <p className="wrap-anywhere" style={{ margin: '4px 0 0', minWidth: '140px', fontSize: '11px', color: 'var(--mv-dim)' }}>{user.ban_reason}</p>
           )}
         </Td>
         <Td right>
@@ -217,13 +219,16 @@ function UserRow({ user, canBan, onUpdated }) {
       {banning && (
         <tr>
           <td colSpan={5} style={{ borderBottom: '1px solid var(--mv-border)' }}>
-            <BanReasonForm
-              submitLabel="Ban User"
-              onSubmit={handleBan}
-              onCancel={() => setBanning(false)}
-            >
-              Ban <span className="font-semibold text-mv-text">{user.username ? `u/${user.username}` : 'this user'}</span> from the whole site? They will see the reason.
-            </BanReasonForm>
+            {/* Stays in the part of the table that is in view. */}
+            <div className="wrap-anywhere" style={{ position: 'sticky', left: 0, width: '100cqw' }}>
+              <BanReasonForm
+                submitLabel="Ban User"
+                onSubmit={handleBan}
+                onCancel={() => setBanning(false)}
+              >
+                Ban <span className="font-semibold text-mv-text">{user.username ? `u/${user.username}` : 'this user'}</span> from the whole site? They will see the reason.
+              </BanReasonForm>
+            </div>
           </td>
         </tr>
       )}
@@ -255,7 +260,7 @@ function UsersTab({ users: initialUsers, currentUserId }) {
           background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
           borderRadius: '10px', padding: '8px 14px', fontSize: '13px',
           color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
-          width: '280px',
+          width: '100%', maxWidth: '280px',
         }}
       />
       <Table>
@@ -396,7 +401,7 @@ function PostsTab({ posts: initialPosts }) {
           background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
           borderRadius: '10px', padding: '8px 14px', fontSize: '13px',
           color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
-          width: '280px',
+          width: '100%', maxWidth: '280px',
         }}
       />
       <Table>
@@ -475,7 +480,7 @@ export default function AdminDashboard({
 
       {/* ── Header ── */}
       <div style={{ marginBottom: '28px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
           <div style={{
             width: '32px', height: '32px', borderRadius: '9px', flexShrink: 0,
             background: 'linear-gradient(135deg, var(--mv-primary), var(--mv-pink))',
@@ -499,7 +504,7 @@ export default function AdminDashboard({
 
       {/* ── Tabs ── */}
       <div style={{
-        display: 'flex', gap: '2px', marginBottom: '24px',
+        display: 'flex', gap: '2px', marginBottom: '24px', overflowX: 'auto',
         borderBottom: '1px solid var(--mv-border)', paddingBottom: '0',
       }}>
         {TABS.map(tab => (
@@ -512,7 +517,7 @@ export default function AdminDashboard({
               background: 'transparent', border: 'none',
               borderBottom: `2px solid ${activeTab === tab ? 'var(--mv-primary)' : 'transparent'}`,
               color: activeTab === tab ? 'var(--mv-text)' : 'var(--mv-dim)',
-              marginBottom: '-1px', transition: 'all 0.15s ease',
+              flexShrink: 0, transition: 'all 0.15s ease',
             }}
             onMouseEnter={e => { if (activeTab !== tab) e.currentTarget.style.color = 'var(--mv-muted)' }}
             onMouseLeave={e => { if (activeTab !== tab) e.currentTarget.style.color = 'var(--mv-dim)' }}
@@ -530,13 +535,13 @@ export default function AdminDashboard({
       {activeTab === 'Overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Stat cards */}
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: '12px' }}>
             <StatCard icon="📝" label="Total Posts"        value={stats.totalPosts}       accent="#7c6fe0" />
             <StatCard icon="👥" label="Total Users"        value={stats.totalUsers}       accent="#d06fcb" />
             <StatCard icon="🏘️" label="Communities"        value={stats.totalCommunities} accent="#4a9eff" />
             <StatCard icon="⚡" label="Posts Today"        value={stats.postsToday}       accent="#4ade80" />
           </div>
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: '12px' }}>
             <StatCard icon="🚫" label="Removed Posts"  value={stats.removedPosts}  accent="#f87171" />
             <StatCard icon="🔨" label="Banned Users"   value={stats.bannedUsers}   accent="#fb923c" />
             <StatCard icon="💬" label="Total Comments" value={stats.totalComments} accent="#2dd4bf" />

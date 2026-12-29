@@ -108,9 +108,11 @@ import Link from "next/link";
 import NotificationBell from "./NotificationBell";
 import SearchBar from "./SearchBar";
 
-export default function Navbar({ userId }) {
+// `menu` is the button that opens the sidebar on small screens.
+export default function Navbar({ userId, menu }) {
   return (
     <nav
+      className="gap-2 px-3 md:gap-4 md:px-6"
       style={{
         backgroundColor: "var(--mv-surface)",
         borderBottom: "0.5px solid var(--mv-border)",
@@ -118,13 +120,13 @@ export default function Navbar({ userId }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "0 24px",
-        gap: "16px",
         position: "sticky",
         top: 0,
         zIndex: 50,
       }}
     >
+      {menu}
+
       {/* Logo */}
       <Link
         href="/feed"

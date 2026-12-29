@@ -179,7 +179,8 @@ export default function NotificationBell({ userId }) {
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    // On small screens the list uses the whole width of the top bar.
+    <div className="md:relative" ref={dropdownRef}>
 
       {/* Bell button */}
       <button
@@ -208,7 +209,7 @@ export default function NotificationBell({ userId }) {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-10 w-80 bg-mv-surface border border-mv-border rounded-2xl shadow-xl overflow-hidden z-50">
+        <div className="absolute inset-x-2 top-full mt-2 md:left-auto md:right-0 md:w-80 bg-mv-surface border border-mv-border rounded-2xl shadow-xl overflow-hidden z-50">
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-mv-border">
@@ -233,7 +234,7 @@ export default function NotificationBell({ userId }) {
           </div>
 
           {/* List */}
-          <div className="max-h-96 overflow-y-auto divide-y divide-mv-border">
+          <div className="max-h-[min(24rem,calc(100dvh-8rem))] overflow-y-auto divide-y divide-mv-border">
             {notifications.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="text-xs text-mv-dim">No notifications yet</p>

@@ -247,7 +247,7 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
 
                 {/* Flair options */}
                 {flairs.map(flair => (
-                  <div key={flair.id} className="relative">
+                  <div key={flair.id} className="relative min-w-0">
                     <FlairBadge
                       name={flair.name}
                       color={flair.color}
@@ -370,7 +370,7 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
                   value={linkUrl}
                   onChange={e => { setLinkUrl(e.target.value); setErrors(prev => ({ ...prev, link: null })) }}
                   placeholder="https://example.com"
-                  className="flex-1 bg-transparent py-2.5 text-sm text-mv-text placeholder:text-mv-dim outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-2.5 text-sm text-mv-text placeholder:text-mv-dim outline-none"
                 />
               </div>
               {errors.link && <p className="text-xs text-red-400">{errors.link}</p>}

@@ -21,6 +21,8 @@ export default function FlairBadge({ name, color, size = 'sm', onClick, active =
     cursor:          onClick ? 'pointer' : 'default',
     transition:      'all 0.12s ease',
     whiteSpace:      'nowrap',
+    minWidth:        0,
+    maxWidth:        '100%',
     ...(size === 'xs'
       ? { fontSize: '10px', padding: '1px 6px' }
       : { fontSize: '11px', padding: '2px 8px' }),
@@ -50,7 +52,7 @@ export default function FlairBadge({ name, color, size = 'sm', onClick, active =
         backgroundColor: hex,
         flexShrink:      0,
       }} />
-      {name}
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
     </Tag>
   )
 }

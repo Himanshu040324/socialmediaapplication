@@ -19,7 +19,7 @@ export default function ErrorToast({ message, onDismiss }) {
   return (
     <div
       role="alert"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border border-red-500/30 bg-mv-surface text-sm font-medium text-red-400 shadow-lg"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-4 py-2.5 rounded-xl border border-red-500/30 bg-mv-surface text-sm font-medium text-red-400 shadow-lg"
     >
       {message}
     </div>

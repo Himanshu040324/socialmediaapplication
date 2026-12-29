@@ -140,9 +140,9 @@ export default function CommunityPage({
         </div>
 
         <div className="px-5 pb-5">
-          <div className="flex items-end justify-between -mt-7 mb-3">
-            {/* Avatar */}
-            <div className="w-14 h-14 rounded-2xl border-4 border-mv-surface overflow-hidden bg-mv-primary/10 shrink-0 flex items-center justify-center">
+          <div className="flex flex-wrap items-start justify-between gap-x-3 mb-3">
+            {/* Avatar overlaps banner */}
+            <div className="relative -mt-7 w-14 h-14 rounded-2xl border-4 border-mv-surface overflow-hidden bg-mv-surface shrink-0">
               {community.avatar_url ? (
                 <img
                   src={community.avatar_url}
@@ -150,14 +150,14 @@ export default function CommunityPage({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-xl font-bold text-mv-primary">
+                <span className="w-full h-full flex items-center justify-center text-xl font-bold text-mv-primary bg-mv-primary/10">
                   {community.name?.[0]?.toUpperCase()}
                 </span>
               )}
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pt-3">
               {isMod && (
                 <span
                   className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-xl border"
@@ -272,7 +272,7 @@ export default function CommunityPage({
             </div>
             {community.profiles?.username && (
               <div className="flex items-center gap-1.5 text-xs text-mv-dim">
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" className="shrink-0">
                   <path
                     d="M7 1.5L2 4v3.5C2 10.54 4.24 13 7 13s5-2.46 5-5.5V4L7 1.5z"
                     stroke="currentColor"

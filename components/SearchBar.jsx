@@ -139,7 +139,8 @@ export default function SearchBar() {
   let itemIndex = 0 // running index for keyboard focus across both sections
 
   return (
-    <div className="relative flex-1 max-w-sm">
+    // On small screens the results use the whole width of the top bar, not only this field.
+    <div className="flex-1 min-w-0 max-w-sm md:relative">
 
       {/* Input */}
       <div className={`flex items-center gap-2 bg-mv-surface-2 border rounded-xl px-3 py-2 transition-colors
@@ -165,7 +166,7 @@ export default function SearchBar() {
           onKeyDown={handleKeyDown}
           onFocus={() => { if (hasResults) setOpen(true) }}
           placeholder="Search posts, communities…"
-          className="flex-1 bg-transparent text-sm text-mv-text placeholder:text-mv-dim outline-none min-w-0"
+          className="flex-1 bg-transparent text-sm text-mv-text placeholder:text-mv-dim outline-none min-w-0 text-ellipsis"
         />
 
         {/* Clear button */}
@@ -185,7 +186,7 @@ export default function SearchBar() {
       {open && (
         <div
           ref={dropdownRef}
-          className="absolute top-full left-0 right-0 mt-2 bg-mv-surface border border-mv-border rounded-2xl shadow-xl overflow-hidden z-50"
+          className="absolute top-full inset-x-2 md:inset-x-0 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto bg-mv-surface border border-mv-border rounded-2xl shadow-xl z-50"
         >
           {!hasResults ? (
             <div className="px-4 py-6 text-center">

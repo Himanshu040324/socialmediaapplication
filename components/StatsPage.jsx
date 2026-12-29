@@ -48,9 +48,8 @@ function StatCard({ icon, label, value, accent }) {
       border:       '1px solid var(--mv-border)',
       borderRadius: '14px',
       padding:      '16px 18px',
-      flex:         1,
-      minWidth:     0,
       display:      'flex',
+      flexWrap:     'wrap',
       alignItems:   'center',
       gap:          '12px',
     }}>
@@ -60,7 +59,8 @@ function StatCard({ icon, label, value, accent }) {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: '18px',
       }}>{icon}</div>
-      <div>
+      {/* Goes below the icon when there is no room next to it. */}
+      <div style={{ flex: '1 1 80px' }}>
         <p style={{ fontSize: '20px', fontWeight: 700, color: 'var(--mv-text)', fontFamily: 'Syne, sans-serif', lineHeight: 1 }}>
           {formatNum(value)}
         </p>
@@ -87,7 +87,7 @@ function CommunityRow({ community }) {
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--mv-border)'}
       >
         {/* Rank */}
-        <span style={{ fontSize: '14px', minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
+        <span style={{ fontSize: '14px', color, minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
           {label}
         </span>
 
@@ -138,7 +138,7 @@ function CommunityRow({ community }) {
 
 // ─── Post row ─────────────────────────────────────────────────────────────────
 function PostRow({ post, rank }) {
-  const { label } = rankStyle(rank)
+  const { color, label } = rankStyle(rank)
 
   return (
     <Link href={`/post/${post.id}`} style={{ textDecoration: 'none' }}>
@@ -152,7 +152,7 @@ function PostRow({ post, rank }) {
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--mv-border)'}
       >
         {/* Rank */}
-        <span style={{ fontSize: '14px', minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
+        <span style={{ fontSize: '14px', color, minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
           {label}
         </span>
 
@@ -213,7 +213,7 @@ function KarmaRow({ user }) {
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--mv-border)'}
       >
         {/* Rank */}
-        <span style={{ fontSize: '14px', minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
+        <span style={{ fontSize: '14px', color, minWidth: '24px', textAlign: 'center', flexShrink: 0 }}>
           {label}
         </span>
 
@@ -316,7 +316,7 @@ export default function StatsPage({
       </div>
 
       {/* ── Site-wide stat cards ── */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '32px', flexWrap: 'wrap' }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: '10px', marginBottom: '32px' }}>
         <StatCard icon="📝" label="Total Posts"       value={siteStats.totalPosts}       accent="#7c6fe0" />
         <StatCard icon="👥" label="Total Users"       value={siteStats.totalUsers}       accent="#d06fcb" />
         <StatCard icon="🏘️" label="Communities"       value={siteStats.totalCommunities} accent="#4a9eff" />

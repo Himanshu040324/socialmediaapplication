@@ -85,7 +85,7 @@ export default function ProfilePage({
         {/* Avatar + info row */}
         <div className="px-5 pb-5">
           {/* Avatar overlaps banner */}
-          <div className="flex items-end justify-between -mt-8 mb-3">
+          <div className="relative flex items-end justify-between -mt-8 mb-3">
             <div className="w-16 h-16 rounded-full border-4 border-mv-surface overflow-hidden bg-mv-surface-2 shrink-0">
               {profile.avatar_url ? (
                 <img
