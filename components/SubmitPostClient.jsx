@@ -6,6 +6,8 @@ import { createClient }     from '@/utils/supabase/client'
 import dynamic              from 'next/dynamic'
 import Link                 from 'next/link'
 import FlairBadge           from '@/components/FlairBadge'
+import { getRateLimitError } from '@/lib/rateLimits'
+import { getPostBodyError }  from '@/lib/validation'
 
 const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
   ssr: false,
@@ -69,6 +71,8 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
     if (postType === 'link' && !linkUrl.trim())     e.link  = 'Link URL is required'
     if (postType === 'image' && !imageUrl)          e.image = 'Please upload an image'
     if (postType === 'text' && body === '<p></p>')  e.body  = 'Body cannot be empty'
+    const bodyError = postType === 'text' && getPostBodyError(body)
+    if (bodyError)                                  e.body  = bodyError
     return e
   }
 
@@ -125,7 +129,7 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
       .single()
 
     if (error) {
-      setErrors({ submit: 'Failed to create post. Please try again.' })
+      setErrors({ submit: getRateLimitError(error) ?? 'Failed to create post. Please try again.' })
       setSubmitting(false)
       return
     }

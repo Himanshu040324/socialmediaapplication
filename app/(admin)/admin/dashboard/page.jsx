@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { getOpenReports } from "@/lib/reports";
 import AdminDashboard from "@/components/AdminDashboard";
 
 export const revalidate = 60; // refresh every minute
@@ -25,6 +26,7 @@ export default async function AdminDashboardPage() {
     { count: removedPosts },
     { count: bannedUsers },
     { count: postsToday },
+    reports,
   ] = await Promise.all([
     // All users with post count
     supabase
@@ -82,6 +84,8 @@ export default async function AdminDashboardPage() {
       .select("*", { count: "exact", head: true })
       .gte("created_at", today0h)
       .eq("is_removed", false),
+
+    getOpenReports(supabase),
   ]);
 
   // ─── Post counts per user ─────────────────────────────────────────────────
@@ -158,6 +162,7 @@ export default async function AdminDashboardPage() {
       users={users}
       communities={communities}
       posts={posts}
+      reports={reports}
       signupsChart={signupsChart}
       currentUserId={user.id}
     />

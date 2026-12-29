@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { getAdminAccess } from '@/lib/adminAuth'
 import { requireUser } from '@/lib/auth'
 import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
@@ -56,16 +57,20 @@ export async function pinPost(postId, communityId, pin = true) {
 }
 
 // ─── Remove / restore a comment ───────────────────────────────────────────────
+// Admins may do this in every community.
 export async function removeComment(commentId, communityId, remove = true) {
   const supabase = await createClient()
-  await assertMod(supabase, communityId)
+  const { isAdmin } = await getAdminAccess()
+  if (!isAdmin) await assertMod(supabase, communityId)
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('comments')
     .update({ is_removed: remove })
     .eq('id', commentId)
+    .select('id')
 
   if (error) return { error: error.message }
+  if (data.length === 0) return { error: 'Nothing was changed. The comment may no longer exist.' }
   return { success: true }
 }
 

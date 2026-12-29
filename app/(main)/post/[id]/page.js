@@ -5,6 +5,8 @@ import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
 import BanNotice          from "@/components/bans/BanNotice";
+import ReportButton       from "@/components/reports/ReportButton";
+import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
 import { COMMENT_COLUMNS } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
@@ -37,6 +39,8 @@ export default async function PostPage({ params }) {
   const communityId   = post.communities?.id
   const communityName = post.communities?.name
   const isMod         = user.id === post.communities?.created_by
+  const { isAdmin }   = await getAdminAccess()
+  const canRemove     = isMod || isAdmin
 
   // A banned person can still read the post. The creator can't be banned.
   const ban = isMod
@@ -44,7 +48,7 @@ export default async function PostPage({ params }) {
     : await getCommunityBan(supabase, communityId, user.id);
   const isBanned = ban !== null;
 
-  if (post.is_removed && !isMod) redirect(`/c/${communityName}`);
+  if (post.is_removed && !canRemove) redirect(`/c/${communityName}`);
 
   // Unwrap flair from array (Supabase FK join returns array)
   const flair = Array.isArray(post.flairs) ? post.flairs[0] ?? null : post.flairs ?? null
@@ -74,8 +78,8 @@ export default async function PostPage({ params }) {
 
       {isBanned && <BanNotice communityName={communityName} reason={ban.reason} />}
 
-      {/* Removed notice (mods only) */}
-      {post.is_removed && isMod && (
+      {/* Removed notice (moderators and admins only) */}
+      {post.is_removed && (
         <div className="mb-4 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/20 bg-red-500/5">
           <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
             <circle cx="7" cy="7" r="5.5" stroke="#f87171" strokeWidth="1.2"/>
@@ -172,6 +176,9 @@ export default async function PostPage({ params }) {
             {comments?.length ?? 0}{" "}
             {comments?.length === 1 ? "comment" : "comments"}
           </span>
+          {!post.is_removed && post.author_id !== user.id && (
+            <ReportButton type="post" id={post.id} />
+          )}
         </div>
       </div>
 
@@ -182,7 +189,8 @@ export default async function PostPage({ params }) {
         initialComments={comments ?? []}
         communityId={communityId}
         communityName={communityName}
-        isMod={isMod}
+        isMod={canRemove}
+        canBan={isMod}
         readOnly={isBanned}
       />
     </div>

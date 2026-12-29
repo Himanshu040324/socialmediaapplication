@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { getRateLimitError } from '@/lib/rateLimits'
 import { getNameError } from '@/lib/validation'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
@@ -40,7 +41,7 @@ export async function createCommunityAction(formData) {
     if (error.code === '23505') {
       return { error: `c/${name} already exists. Try a different name.` }
     }
-    return { error: error.message }
+    return { error: getRateLimitError(error) ?? error.message }
   }
 
   // Auto-join the creator to their own community

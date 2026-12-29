@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { createClient } from "@/utils/supabase/client";
 import VoteButtons from "@/components/VoteButtons";
 import ModMenu from "@/components/ModMenu";
-import { COMMENT_COLUMNS } from "@/lib/comments";
+import ReportButton from "@/components/reports/ReportButton";
+import { addComment } from "@/lib/comments";
 import { getUserVote } from "@/lib/votes";
 
 function timeAgo(dateStr) {
@@ -25,7 +26,6 @@ function countDescendants(commentId, allComments) {
 
 const MAX_DEPTH = 6;
 const INDENT_PX = 20;
-const POST_ERROR = "Failed to post comment. Try again.";
 
 // ─── Single comment node (recursive) ─────────────────────────────────────────
 function Comment({
@@ -36,6 +36,7 @@ function Comment({
   communityId,
   communityName,
   isMod,
+  canBan,
   readOnly,
   depth = 0,
 }) {
@@ -61,23 +62,19 @@ function Comment({
     setReplyError("");
 
     startTransition(async () => {
-      const { data, error } = await supabase
-        .from("comments")
-        .insert({
-          body: replyText.trim(),
-          post_id: postId,
-          author_id: userId,
-          parent_comment_id: comment.id,
-        })
-        .select(COMMENT_COLUMNS)
-        .single();
+      const { comment: reply, error } = await addComment(supabase, {
+        body: replyText.trim(),
+        postId,
+        authorId: userId,
+        parentId: comment.id,
+      });
 
       if (error) {
-        setReplyError(POST_ERROR);
+        setReplyError(error);
         return;
       }
 
-      setLocalReplies((prev) => [...prev, data]);
+      setLocalReplies((prev) => [...prev, reply]);
       setReplyText("");
       setReplying(false);
       setCollapsed(false);
@@ -122,6 +119,7 @@ function Comment({
                     communityId={communityId}
                     communityName={communityName}
                     isMod={isMod}
+                    canBan={canBan}
                     readOnly={readOnly}
                     depth={depth + 1}
                   />
@@ -240,6 +238,13 @@ function Comment({
               </>
             )}
 
+            {!isRemoved && comment.author_id !== userId && (
+              <>
+                <span className="text-mv-border text-xs select-none">|</span>
+                <ReportButton type="comment" id={comment.id} />
+              </>
+            )}
+
             {hasReplies && (
               <>
                 <span className="text-mv-border text-xs select-none">|</span>
@@ -301,6 +306,7 @@ function Comment({
                   communityId={communityId}
                   communityName={communityName}
                   isRemoved={isRemoved}
+                  canBan={canBan}
                   onRemoved={handleCommentRemoved}
                 />
               </>
@@ -354,6 +360,7 @@ function Comment({
                   communityId={communityId}
                   communityName={communityName}
                   isMod={isMod}
+                  canBan={canBan}
                   readOnly={readOnly}
                   depth={depth + 1}
                 />
@@ -390,7 +397,9 @@ function Comment({
 }
 
 // ─── Main CommentSection ──────────────────────────────────────────────────────
-// `readOnly` hides everything a person banned from the community can't use.
+// `isMod` is for people who may remove comments, and `canBan` for those who may
+// also ban people from the community. `readOnly` hides everything a person banned
+// from the community can't use.
 export default function CommentSection({
   postId,
   userId,
@@ -398,6 +407,7 @@ export default function CommentSection({
   communityId,
   communityName,
   isMod = false,
+  canBan = false,
   readOnly = false,
 }) {
   const [topLevelComments, setTopLevelComments] = useState(() =>
@@ -417,24 +427,19 @@ export default function CommentSection({
     setError("");
 
     startTransition(async () => {
-      const { data, error } = await supabase
-        .from("comments")
-        .insert({
-          body: body.trim(),
-          post_id: postId,
-          author_id: userId,
-          parent_comment_id: null,
-        })
-        .select(COMMENT_COLUMNS)
-        .single();
+      const { comment, error } = await addComment(supabase, {
+        body: body.trim(),
+        postId,
+        authorId: userId,
+      });
 
       if (error) {
-        setError(POST_ERROR);
+        setError(error);
         return;
       }
 
-      setTopLevelComments((prev) => [...prev, data]);
-      setAllComments((prev) => [...prev, data]);
+      setTopLevelComments((prev) => [...prev, comment]);
+      setAllComments((prev) => [...prev, comment]);
       setBody("");
     });
   }
@@ -491,6 +496,7 @@ export default function CommentSection({
               communityId={communityId}
               communityName={communityName}
               isMod={isMod}
+              canBan={canBan}
               readOnly={readOnly}
               depth={0}
             />

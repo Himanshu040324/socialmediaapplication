@@ -10,6 +10,7 @@ import FlairBadge from "@/components/FlairBadge";
 import FlairManager from "@/components/FlairManager";
 import BanNotice from "@/components/bans/BanNotice";
 import BannedUsersManager from "@/components/bans/BannedUsersManager";
+import ReportsPanel from "@/components/reports/ReportsPanel";
 
 const SORT_TABS = ["Hot", "New", "Top"];
 
@@ -245,7 +246,8 @@ function PostSkeleton() {
 }
 
 // ─── Main CommunityPage ───────────────────────────────────────────────────────
-// `ban` is the user's own ban, or null. `bans` is the creator's list of all bans.
+// `ban` is the user's own ban, or null. `bans` and `reports` are only for the
+// creator: all bans and the open reports.
 export default function CommunityPage({
   community,
   memberCount: initialMemberCount,
@@ -256,6 +258,7 @@ export default function CommunityPage({
   userId,
   ban = null,
   bans = [],
+  reports = null,
 }) {
   const [isMember, setIsMember] = useState(initialIsMember);
   const [memberCount, setMemberCount] = useState(initialMemberCount);
@@ -548,6 +551,7 @@ export default function CommunityPage({
                 initialFlairs={initialFlairs}
               />
               <BannedUsersManager communityId={community.id} bans={bans} />
+              <ReportsPanel reports={reports} onRemoved={handleRemoved} />
             </>
           )}
         </div>

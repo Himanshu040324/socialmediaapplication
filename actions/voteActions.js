@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { requireUser } from "@/lib/auth";
+import { getRateLimitError } from "@/lib/rateLimits";
 import { isUuid } from "@/lib/validation";
 
 const SAVE_ERROR = "Could not save your vote. Please try again.";
@@ -25,6 +26,9 @@ const VOTE_TARGETS = new Map([
 ]);
 
 function saveFailed(error) {
+  const limitError = getRateLimitError(error);
+  if (limitError) return { error: limitError };
+
   console.error("Could not save the vote:", error.message);
   return { error: SAVE_ERROR };
 }

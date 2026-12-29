@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import CommunityPage from "@/components/CommunityPage";
 import { requireUser } from "@/lib/auth";
 import { getBannedUsers, getCommunityBan } from "@/lib/communityBans";
+import { getOpenReports } from "@/lib/reports";
 import { getUserVote } from "@/lib/votes";
 
 export default async function CommunityPageRoute({ params }) {
@@ -32,6 +33,9 @@ export default async function CommunityPageRoute({ params }) {
     ? null
     : await getCommunityBan(supabase, community.id, user.id);
   const bans = isCreator ? await getBannedUsers(supabase, community.id) : [];
+  const reports = isCreator
+    ? await getOpenReports(supabase, community.id)
+    : null;
 
   const { count: memberCount } = await supabase
     .from("community_members")
@@ -93,6 +97,7 @@ export default async function CommunityPageRoute({ params }) {
       userId={user.id}
       ban={ban}
       bans={bans}
+      reports={reports}
     />
   );
 }
