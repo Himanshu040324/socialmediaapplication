@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import CommunityPage from "@/components/CommunityPage";
 import { requireUser } from "@/lib/auth";
+import { getUserVote } from "@/lib/votes";
 
 function BannedView({ communityName, reason }) {
   return (
@@ -132,7 +133,7 @@ export default async function CommunityPageRoute({ params }) {
     .map((p) => ({
       ...p,
       score: p.score ?? 0,
-      userVote: p.votes?.find((v) => v.user_id === user.id)?.value ?? 0,
+      userVote: getUserVote(p.votes, user.id),
       commentCount: p.comments?.length ?? 0,
       flair: Array.isArray(p.flairs)
         ? (p.flairs[0] ?? null)
