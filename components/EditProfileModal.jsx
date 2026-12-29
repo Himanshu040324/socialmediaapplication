@@ -1,125 +1,44 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import { createClient } from '@/utils/supabase/client'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-
-function ImageUploadField({ label, currentUrl, bucket, userId, onUploaded }) {
-  const [uploading, setUploading] = useState(false)
-  const [preview, setPreview]     = useState(currentUrl)
-  const inputRef                  = useRef()
-  const supabase                  = createClient()
-
-  async function handleFile(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    // Local preview
-    setPreview(URL.createObjectURL(file))
-    setUploading(true)
-
-    const ext      = file.name.split('.').pop()
-    const filePath = `${userId}/${Date.now()}.${ext}`
-
-    const { error } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, file, { upsert: true })
-
-    if (error) {
-      console.error(`${bucket} upload error:`, error)
-      setUploading(false)
-      return
-    }
-
-    const { data: { publicUrl } } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath)
-
-    onUploaded(publicUrl)
-    setUploading(false)
-  }
-
-  return (
-    <div className="space-y-2">
-      <label className="text-xs font-semibold text-mv-muted">{label}</label>
-
-      {/* Preview */}
-      {preview && (
-        <div className={`overflow-hidden border border-mv-border
-          ${bucket === 'avatars' ? 'w-16 h-16 rounded-full' : 'w-full h-24 rounded-xl'}`}
-        >
-          <img
-            src={preview}
-            alt={label}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={uploading}
-        className="flex items-center gap-2 text-xs text-mv-accent border border-mv-border hover:border-mv-primary px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
-      >
-        {uploading ? (
-          <>
-            <svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="14 6" />
-            </svg>
-            Uploading…
-          </>
-        ) : (
-          <>
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1v8M3 5l4-4 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M1 11h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-            </svg>
-            {preview ? 'Change' : 'Upload'} {label}
-          </>
-        )}
-      </button>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFile}
-      />
-    </div>
-  )
-}
+import Spinner from '@/components/Spinner'
+import ProfileImageField from '@/components/profile/ProfileImageField'
+import { AVATARS, BANNERS } from '@/lib/images/rules'
+import { useImageChoice } from '@/lib/images/useImageChoice'
+import { saveProfile } from '@/lib/saveProfile'
+import { useIsGone } from '@/lib/useIsGone'
+import { createClient } from '@/utils/supabase/client'
 
 export default function EditProfileModal({ profile, onClose, onSaved }) {
-  const [bio,       setBio]       = useState(profile.bio ?? '')
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '')
-  const [bannerUrl, setBannerUrl] = useState(profile.banner_url ?? '')
-  const [saving,    setSaving]    = useState(false)
-  const [error,     setError]     = useState(null)
-  const supabase                  = createClient()
-  const router                    = useRouter()
+  const [bio,    setBio]    = useState(profile.bio ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error,  setError]  = useState(null)
+  const avatar              = useImageChoice(AVATARS)
+  const banner              = useImageChoice(BANNERS)
+  const hasLeft             = useIsGone()
+  const supabase            = createClient()
+  const router              = useRouter()
 
   async function handleSave() {
     setSaving(true)
     setError(null)
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        bio:        bio.trim() || null,
-        avatar_url: avatarUrl || null,
-        banner_url: bannerUrl || null,
-      })
-      .eq('id', profile.id)
+    const { profile: savedProfile, error } = await saveProfile(supabase, {
+      userId: profile.id,
+      bio,
+      newImages: { [AVATARS.bucket]: avatar.image, [BANNERS.bucket]: banner.image },
+      hasLeft,
+    })
 
     if (error) {
-      setError('Failed to save. Please try again.')
+      setError(error)
       setSaving(false)
       return
     }
+    if (!savedProfile) return
 
-    onSaved({ ...profile, bio, avatar_url: avatarUrl, banner_url: bannerUrl })
+    onSaved({ ...profile, ...savedProfile })
     router.refresh()
     onClose()
   }
@@ -147,46 +66,48 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
         </div>
 
         {/* Body */}
-        <div className="px-5 py-4 space-y-5 min-h-0 overflow-y-auto overscroll-contain">
-
-          {/* Banner upload */}
-          <ImageUploadField
-            label="Banner Image"
-            currentUrl={bannerUrl}
-            bucket="banners"
-            userId={profile.id}
-            onUploaded={setBannerUrl}
-          />
-
-          {/* Avatar upload */}
-          <ImageUploadField
-            label="Avatar"
-            currentUrl={avatarUrl}
-            bucket="avatars"
-            userId={profile.id}
-            onUploaded={setAvatarUrl}
-          />
-
-          {/* Bio */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-mv-muted">Bio</label>
-            <textarea
-              value={bio}
-              onChange={e => setBio(e.target.value)}
-              placeholder="Tell people a little about yourself…"
-              maxLength={160}
-              rows={3}
-              className="w-full bg-mv-surface-2 border border-mv-border rounded-xl px-3 py-2.5 text-sm text-mv-text placeholder:text-mv-dim resize-none focus:outline-none focus:border-mv-primary transition-colors"
+        <div className="px-5 py-4 min-h-0 overflow-y-auto overscroll-contain">
+          {/* A change made while the profile is being saved would be lost */}
+          <fieldset disabled={saving} className="min-w-0 space-y-5">
+            <ProfileImageField
+              label="Banner Image"
+              currentUrl={profile.banner_url}
+              choice={banner}
+              previewClass="w-full h-24 rounded-xl"
             />
-            <p className="text-xs text-mv-dim text-right">{bio.length}/160</p>
-          </div>
 
-          {error && (
-            <p className="text-xs text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl px-3 py-2">
-              {error}
-            </p>
-          )}
+            <ProfileImageField
+              label="Avatar"
+              currentUrl={profile.avatar_url}
+              choice={avatar}
+              previewClass="w-16 h-16 rounded-full"
+            />
+
+            {/* Bio */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-mv-muted">Bio</label>
+              <textarea
+                value={bio}
+                onChange={e => setBio(e.target.value)}
+                placeholder="Tell people a little about yourself…"
+                maxLength={160}
+                rows={3}
+                className="w-full bg-mv-surface-2 border border-mv-border rounded-xl px-3 py-2.5 text-sm text-mv-text placeholder:text-mv-dim resize-none focus:outline-none focus:border-mv-primary transition-colors"
+              />
+              <p className="text-xs text-mv-dim text-right">{bio.length}/160</p>
+            </div>
+          </fieldset>
         </div>
+
+        {/* Outside the part that scrolls, so that it is always in view */}
+        {error && (
+          <p
+            role="alert"
+            className="mx-5 mt-2 mb-4 text-xs text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl px-3 py-2"
+          >
+            {error}
+          </p>
+        )}
 
         {/* Footer */}
         <div className="px-5 py-4 border-t border-mv-border flex items-center justify-end gap-2">
@@ -201,11 +122,7 @@ export default function EditProfileModal({ profile, onClose, onSaved }) {
             disabled={saving}
             className="text-xs font-semibold text-white bg-mv-primary hover:bg-mv-primary/90 px-4 py-2 rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
           >
-            {saving && (
-              <svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="14 6" />
-              </svg>
-            )}
+            {saving && <Spinner size={12} />}
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>

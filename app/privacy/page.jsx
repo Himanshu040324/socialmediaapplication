@@ -155,7 +155,10 @@ export default function PrivacyPage() {
           opens for anyone who already has its link.
         </li>
         <li>
-          An image that you uploaded but replaced or never posted stays in our storage.
+          When you replace your picture or banner, the old file is deleted from our
+          storage. An image for a post is only uploaded when you post it. If the
+          connection breaks in between, a file can stay behind. Files that were replaced
+          or never posted before December 30, 2026 are still there.
         </li>
         <li>
           There is no fixed time after which your information is deleted.
@@ -170,8 +173,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           Photos can contain hidden details, such as the place where they were taken.
-          sma doesn&apos;t remove these, so remove them before you upload a photo if
-          you don&apos;t want to share them.
+          sma removes these from JPG, PNG and WebP pictures before uploading them. GIF
+          files are uploaded as they are, and so was every picture before December 30,
+          2026.
         </li>
         <li>
           At the moment, you can&apos;t delete your whole account or download your

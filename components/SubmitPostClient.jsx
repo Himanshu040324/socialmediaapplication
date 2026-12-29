@@ -6,9 +6,15 @@ import { createClient }     from '@/utils/supabase/client'
 import Link                 from 'next/link'
 import FlairBadge           from '@/components/FlairBadge'
 import LazyRichTextEditor   from '@/components/LazyRichTextEditor'
+import Spinner              from '@/components/Spinner'
 import CommunityPicker      from '@/components/posts/CommunityPicker'
+import PostImageField       from '@/components/posts/PostImageField'
+import { POST_IMAGES }       from '@/lib/images/rules'
+import { useImageChoice }    from '@/lib/images/useImageChoice'
 import { getPostRefusal }    from '@/lib/postRefusal'
 import { getRateLimitError } from '@/lib/rateLimits'
+import { savePost }          from '@/lib/savePost'
+import { useIsGone }         from '@/lib/useIsGone'
 import { getPostBodyError }  from '@/lib/validation'
 
 // The code of an error from the database when its rules don't allow the post.
@@ -60,12 +66,11 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
   const [title,       setTitle]       = useState('')
   const [body,        setBody]        = useState('')
   const [linkUrl,     setLinkUrl]     = useState('')
-  const [imageUrl,    setImageUrl]    = useState('')
   const [selectedFlair, setSelectedFlair] = useState(null) // flair object or null
-  const [uploading,   setUploading]   = useState(false)
   const [submitting,  setSubmitting]  = useState(false)
   const [errors,      setErrors]      = useState({})
-  const imageInputRef = useRef()
+  const imageChoice   = useImageChoice(POST_IMAGES)
+  const hasLeft       = useIsGone()
   const communityRef  = useRef()
   const supabase      = createClient()
   const router        = useRouter()
@@ -86,38 +91,10 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
     if (!title.trim())                              e.title = 'Title is required'
     if (title.trim().length > 300)                  e.title = 'Title must be under 300 characters'
     if (postType === 'link' && !linkUrl.trim())     e.link  = 'Link URL is required'
-    if (postType === 'image' && !imageUrl)          e.image = 'Please upload an image'
+    if (postType === 'image' && !imageChoice.image) e.image = 'Please choose an image'
     const bodyError = postType === 'text' && getPostBodyError(body)
     if (bodyError)                                  e.body  = bodyError
     return e
-  }
-
-  // ── Image upload ───────────────────────────────────────────────────────
-  async function handleImageUpload(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setUploading(true)
-    const ext      = file.name.split('.').pop()
-    const filePath = `${userId}/${Date.now()}.${ext}`
-
-    const { error } = await supabase.storage
-      .from('post-images')
-      .upload(filePath, file, { upsert: true })
-
-    if (error) {
-      setErrors(prev => ({ ...prev, image: 'Upload failed. Try again.' }))
-      setUploading(false)
-      return
-    }
-
-    const { data: { publicUrl } } = supabase.storage
-      .from('post-images')
-      .getPublicUrl(filePath)
-
-    setImageUrl(publicUrl)
-    setErrors(prev => ({ ...prev, image: null }))
-    setUploading(false)
   }
 
   // ── Submit ────────────────────────────────────────────────────────────
@@ -125,48 +102,57 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
     const e = validate()
     if (Object.keys(e).length > 0) {
       setErrors(e)
+      if (e.image) imageChoice.setError(e.image)
       // It is at the top of the form, which can be out of sight.
       if (e.community) communityRef.current.focus()
       return
     }
 
     setSubmitting(true)
+    setErrors({})
 
-    const payload = {
+    const newPost = {
       title:        title.trim(),
       type:         postType,
       community_id: community.id,
       author_id:    userId,
       flair_id:     selectedFlair?.id ?? null,
-      body:         postType === 'text'  ? body           : null,
-      link_url:     postType === 'link'  ? linkUrl.trim() : null,
-      image_url:    postType === 'image' ? imageUrl       : null,
+      body:         postType === 'text' ? body           : null,
+      link_url:     postType === 'link' ? linkUrl.trim() : null,
     }
 
-    const { data: post, error } = await supabase
-      .from('posts')
-      .insert(payload)
-      .select('id')
-      .single()
+    const { id, imageError, error } = await savePost(supabase, {
+      post: newPost,
+      image: postType === 'image' ? imageChoice.image : null,
+      hasLeft,
+    })
 
+    if (imageError) {
+      imageChoice.setError(imageError)
+      setSubmitting(false)
+      return
+    }
     if (error) {
       const submitError = await getSubmitError(supabase, error, {
         community,
-        flairId: payload.flair_id,
+        flairId: newPost.flair_id,
         userId,
       })
       setErrors({ submit: submitError })
       setSubmitting(false)
       return
     }
+    if (!id) return
 
-    router.push(`/post/${post.id}`)
+    router.push(`/post/${id}`)
   }
 
   const titleLen = title.length
+  const savingLabel = postType === 'image' ? 'Uploading…' : 'Posting…'
 
+  // A change made while the post is being saved would be lost.
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 font-sans">
+    <fieldset disabled={submitting} className="max-w-2xl min-w-0 mx-auto px-4 py-8 font-sans">
 
       <h1 className="text-base font-bold text-mv-text tracking-tight mb-6">
         Create a post
@@ -302,61 +288,7 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
             </div>
           )}
 
-          {/* Image upload */}
-          {postType === 'image' && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-mv-muted">Image</label>
-              {imageUrl ? (
-                <div className="relative group rounded-xl overflow-hidden border border-mv-border">
-                  <img src={imageUrl} alt="Preview" className="w-full max-h-72 object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => { setImageUrl(''); imageInputRef.current.value = '' }}
-                    className="absolute top-2 right-2 w-7 h-7 bg-black/50 hover:bg-black/70 text-white rounded-lg flex items-center justify-center transition-colors"
-                  >
-                    <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                      <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                    </svg>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => imageInputRef.current?.click()}
-                  disabled={uploading}
-                  className={`w-full border-2 border-dashed rounded-xl py-10 flex flex-col items-center gap-2 transition-colors
-                    ${errors.image ? 'border-red-400/40' : 'border-mv-border hover:border-mv-primary/40'}`}
-                >
-                  {uploading ? (
-                    <>
-                      <svg className="animate-spin text-mv-dim" width="20" height="20" viewBox="0 0 12 12" fill="none">
-                        <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="14 6"/>
-                      </svg>
-                      <span className="text-xs text-mv-dim">Uploading…</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg width="22" height="22" viewBox="0 0 14 14" fill="none" className="text-mv-dim">
-                        <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.2"/>
-                        <circle cx="5" cy="6" r="1" fill="currentColor"/>
-                        <path d="M2 10l3-3 2.5 2.5L10 7l2.5 3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      <span className="text-xs text-mv-dim">Click to upload an image</span>
-                      <span className="text-xs text-mv-dim opacity-60">PNG, JPG, GIF up to 10MB</span>
-                    </>
-                  )}
-                </button>
-              )}
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageUpload}
-              />
-              {errors.image && <p className="text-xs text-red-400">{errors.image}</p>}
-            </div>
-          )}
+          {postType === 'image' && <PostImageField choice={imageChoice} />}
 
           {/* Link URL */}
           {postType === 'link' && (
@@ -403,16 +335,12 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
             disabled={submitting || !title.trim()}
             className="flex items-center gap-2 text-xs font-semibold text-white bg-mv-primary hover:bg-mv-primary/90 px-5 py-2 rounded-xl transition-colors disabled:opacity-50"
           >
-            {submitting && (
-              <svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="14 6"/>
-              </svg>
-            )}
-            {submitting ? 'Posting…' : 'Post'}
+            {submitting && <Spinner size={12} />}
+            {submitting ? savingLabel : 'Post'}
           </button>
         </div>
 
       </div>
-    </div>
+    </fieldset>
   )
 }
