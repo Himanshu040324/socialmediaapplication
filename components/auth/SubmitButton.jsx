@@ -1,7 +1,7 @@
-export default function SubmitButton({ isPending, pendingLabel, children }) {
+export default function SubmitButton({ isPending, pendingLabel, disabled = false, children }) {
   return (
     <>
-      <button type="submit" className="submit-btn" disabled={isPending}>
+      <button type="submit" className="submit-btn" disabled={isPending || disabled}>
         {isPending ? (
           <span className="btn-inner">
             <span className="spinner" />

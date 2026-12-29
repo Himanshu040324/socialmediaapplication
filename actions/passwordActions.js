@@ -3,7 +3,13 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getHomePath } from "@/lib/homePath";
-import { INVALID_LINK_PATH, closeResetLink, openResetLink } from "@/lib/passwordReset";
+import {
+  INVALID_LINK_PATH,
+  closeResetLink,
+  getResendWait,
+  openResetLink,
+  startResendWait,
+} from "@/lib/passwordReset";
 import { parseEmailForm, parseNewPasswordForm } from "@/lib/validation";
 import { createClient } from "@/utils/supabase/server";
 
@@ -33,9 +39,18 @@ function getSafeEmailError(error) {
   return null;
 }
 
+// `waitSeconds` is how long until this browser can ask again.
 export async function requestPasswordResetAction(formData) {
   const { email, error: formError } = parseEmailForm(formData);
-  if (formError) return { error: formError };
+  if (formError) return { error: formError, waitSeconds: 0 };
+
+  const waitSeconds = await getResendWait();
+  if (waitSeconds > 0) {
+    return {
+      error: "You just asked for a link. Please wait before asking again.",
+      waitSeconds,
+    };
+  }
 
   // Supabase only accepts addresses from the project's Redirect URLs list.
   const origin = (await headers()).get("origin");
@@ -46,9 +61,11 @@ export async function requestPasswordResetAction(formData) {
 
   if (error) {
     console.error("Could not send the reset email:", error.message);
-    return { error: getSafeEmailError(error) };
+
+    const safeError = getSafeEmailError(error);
+    if (safeError) return { error: safeError, waitSeconds: 0 };
   }
-  return { error: null };
+  return { error: null, waitSeconds: await startResendWait() };
 }
 
 export async function resetPasswordAction(tokenHash, formData) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AuthCard from "@/components/auth/AuthCard";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
+import { getResendWait } from "@/lib/passwordReset";
 
 const INVALID_LINK_MESSAGE =
   "That reset link has expired or was already used. Enter your email to get a new one.";
@@ -17,6 +18,7 @@ export default async function ForgotPasswordPage({ searchParams }) {
     >
       <ForgotPasswordForm
         initialError={error === "invalid_link" ? INVALID_LINK_MESSAGE : ""}
+        initialWait={await getResendWait()}
       />
 
       <p className="signup-text">
