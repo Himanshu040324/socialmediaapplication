@@ -27,7 +27,9 @@ export default function TermsPage() {
         </li>
         <li>
           Keep your password to yourself. If someone else may know it, choose a new
-          one with <Link href="/forgot-password">Forgot password</Link>.
+          one in <Link href="/settings">Settings</Link>, or with{" "}
+          <Link href="/forgot-password">Forgot password</Link> if you don&apos;t know
+          it any more. This signs you out on your other devices.
         </li>
       </ul>
 

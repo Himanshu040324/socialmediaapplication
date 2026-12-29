@@ -16,6 +16,7 @@ import {
   BarChart2,
   LogOut,
   PenSquare,
+  Settings,
 } from "lucide-react";
 
 const navItems = [
@@ -32,6 +33,7 @@ const navItems = [
     links: [
       { href: "/profile", label: "Profile", icon: User },
       { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+      { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
   {
