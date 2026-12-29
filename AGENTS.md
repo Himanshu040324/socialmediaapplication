@@ -9,7 +9,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Don't assume, check
 - Never guess table names, column names, env variables, props or API behavior. Find them in the code, the schema or the docs first.
 - If the code disagrees with itself or the answer isn't in the repo, ask the user. Don't pick one silently.
-- The database schema is not in this repo (the migration file is empty). Confirm tables, columns and RLS policies with the user before relying on them.
+- The original tables and their RLS policies are not in this repo (the first migration file is empty). Later changes, such as the rules for bans, votes and profiles, are in `supabase/migrations/`. Confirm anything that is not in there with the user before relying on it.
 - Handle missing data and errors. Check `error` on every Supabase call and don't show success when it failed.
 - Say what you verified and what you didn't. Never claim something works without checking it.
 
