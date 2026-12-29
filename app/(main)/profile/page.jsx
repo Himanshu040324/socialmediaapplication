@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { getKarma } from "@/lib/karma";
+import { getProfilePosts } from "@/lib/profilePosts";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
 
@@ -19,33 +20,18 @@ export default async function OwnProfilePage() {
 
   const karma = await getKarma(supabase, user.id);
 
-  // Posts by this user
-  const { data: posts } = await supabase
-    .from("posts")
-    .select(
-      `
-    id, title, body, image_url, link_url, type, created_at,
-    score,
-    communities(id, name),
-    comments(id)
-  `,
-    )
-    .eq("author_id", user.id)
-    .order("created_at", { ascending: false });
-
-  const enrichedPosts = (posts ?? []).map((p) => ({
-    ...p,
-    score: p.score ?? 0,
-    commentCount: p.comments?.length ?? 0,
-  }));
+  const posts = await getProfilePosts(supabase, {
+    authorId: user.id,
+    viewerId: user.id,
+    includeRemoved: true,
+  });
 
   return (
     <ProfilePage
       profile={profile}
       karma={karma}
-      posts={enrichedPosts}
+      posts={posts}
       isOwner={true}
-      userId={user.id}
     />
   );
 }

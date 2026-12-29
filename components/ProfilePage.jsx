@@ -22,7 +22,7 @@ function joinedDate(dateStr) {
 }
 
 // ─── Post card (same pattern as FeedClient) ───────────────────────────────────
-function PostCard({ post, userId }) {
+function PostCard({ post }) {
   const router = useRouter();
 
   return (
@@ -31,9 +31,8 @@ function PostCard({ post, userId }) {
         <div onClick={(e) => e.stopPropagation()}>
           <VoteButtons
             postId={post.id}
-            userId={userId}
             initialScore={post.score}
-            initialVote={post.userVote ?? 0}
+            initialVote={post.userVote}
           />
         </div>
 
@@ -107,7 +106,6 @@ export default function ProfilePage({
   karma,
   posts,
   isOwner,
-  userId,
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [editOpen, setEditOpen] = useState(false);
@@ -281,7 +279,7 @@ export default function ProfilePage({
         ) : (
           <div className="space-y-3">
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} userId={userId} />
+              <PostCard key={post.id} post={post} />
             ))}
           </div>
         )}

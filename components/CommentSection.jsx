@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { createClient } from "@/utils/supabase/client";
 import VoteButtons from "@/components/VoteButtons";
 import ModMenu from "@/components/ModMenu";
+import { COMMENT_COLUMNS } from "@/lib/comments";
+import { getUserVote } from "@/lib/votes";
 
 function timeAgo(dateStr) {
   const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000);
@@ -47,9 +49,6 @@ function Comment({
 
   const supabase = createClient();
 
-  const score = comment.score ?? 0;
-  const userVote =
-    comment.comment_votes?.find((v) => v.user_id === userId)?.value ?? 0;
   const hasReplies = localReplies.length > 0;
   const clampedDepth = Math.min(depth, MAX_DEPTH);
 
@@ -66,13 +65,7 @@ function Comment({
           author_id: userId,
           parent_comment_id: comment.id,
         })
-        .select(
-          `
-          id, body, created_at, author_id, parent_comment_id, is_removed,
-          profiles:public_profiles!comments_author_id_fkey(username),
-          comment_votes(user_id, value)
-        `,
-        )
+        .select(COMMENT_COLUMNS)
         .single();
 
       if (!error && data) {
@@ -211,9 +204,8 @@ function Comment({
           <div className="flex items-center gap-3 mt-1.5 px-1 flex-wrap">
             <VoteButtons
               commentId={comment.id}
-              userId={userId}
-              initialScore={score}
-              initialVote={userVote}
+              initialScore={comment.score}
+              initialVote={getUserVote(comment.comment_votes, userId)}
               layout="horizontal"
             />
 
@@ -417,13 +409,7 @@ export default function CommentSection({
           author_id: userId,
           parent_comment_id: null,
         })
-        .select(
-          `
-          id, body, created_at, author_id, parent_comment_id, is_removed, score,
-          profiles:public_profiles!comments_author_id_fkey(username),
-          comment_votes(user_id, value)
-        `,
-        )
+        .select(COMMENT_COLUMNS)
         .single();
 
       if (error) {

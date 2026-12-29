@@ -5,6 +5,8 @@ import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
 import { requireUser } from "@/lib/auth";
+import { COMMENT_COLUMNS } from "@/lib/comments";
+import { getUserVote } from "@/lib/votes";
 import { sanitizePostHtml } from "@/lib/sanitizeHtml";
 
 export default async function PostPage({ params }) {
@@ -47,21 +49,17 @@ export default async function PostPage({ params }) {
 
   if (post.is_removed && !isMod) redirect(`/c/${communityName}`);
 
-  const score    = post.score ?? 0;
-const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
-
   // Unwrap flair from array (Supabase FK join returns array)
   const flair = Array.isArray(post.flairs) ? post.flairs[0] ?? null : post.flairs ?? null
 
-  const { data: comments } = await supabase
+  const { data: comments, error: commentsError } = await supabase
     .from("comments")
-    .select(`
-      id, body, created_at, author_id, parent_comment_id, is_removed,
-      profiles:public_profiles!comments_author_id_fkey(username),
-      comment_votes(user_id, value)
-    `)
+    .select(COMMENT_COLUMNS)
     .eq("post_id", post.id)
     .order("created_at", { ascending: true });
+
+  if (commentsError)
+    throw new Error(`Could not load the comments: ${commentsError.message}`);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">
@@ -95,9 +93,8 @@ const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
         <div className="flex gap-0">
           <VoteButtons
             postId={post.id}
-            userId={user.id}
-            initialScore={score}
-            initialVote={userVote}
+            initialScore={post.score}
+            initialVote={getUserVote(post.votes, user.id)}
           />
 
           <div className="flex-1 p-6 min-w-0">

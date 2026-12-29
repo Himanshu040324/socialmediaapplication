@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import { getKarma } from "@/lib/karma";
+import { getProfilePosts } from "@/lib/profilePosts";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
 
@@ -24,31 +25,10 @@ export default async function PublicProfilePage({ params }) {
 
   const karma = await getKarma(supabase, profile.id);
 
-  // Posts, without the ones moderators removed
-  const { data: posts, error: postsError } = await supabase
-    .from("posts")
-    .select(
-      `
-    id, title, body, image_url, link_url, type, created_at,
-    score,
-    communities(id, name),
-    votes(user_id, value),
-    comments(id)
-  `,
-    )
-    .eq("author_id", profile.id)
-    .eq("is_removed", false)
-    .order("created_at", { ascending: false });
-
-  if (postsError)
-    throw new Error(`Could not load the posts: ${postsError.message}`);
-
-  const enrichedPosts = (posts ?? []).map((p) => ({
-    ...p,
-    score: p.score ?? 0,
-    userVote: p.votes?.find((v) => v.user_id === user.id)?.value ?? 0,
-    commentCount: p.comments?.length ?? 0,
-  }));
+  const posts = await getProfilePosts(supabase, {
+    authorId: profile.id,
+    viewerId: user.id,
+  });
 
   const isOwner = user.id === profile.id;
 
@@ -56,9 +36,8 @@ export default async function PublicProfilePage({ params }) {
     <ProfilePage
       profile={profile}
       karma={karma}
-      posts={enrichedPosts}
+      posts={posts}
       isOwner={isOwner}
-      userId={user.id}
     />
   );
 }

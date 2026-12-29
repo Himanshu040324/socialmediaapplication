@@ -6,8 +6,17 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import VoteButtons from "@/components/VoteButtons";
 import FlairBadge from "@/components/FlairBadge";
+import { getUserVote } from "@/lib/votes";
 
 const SORT_TABS = ["Hot", "New", "Top"];
+
+// How the database sorts the posts for each tab, highest or newest first.
+const SORT_QUERIES = {
+  // Only the newest posts are loaded. The Hot order is worked out in the browser.
+  Hot: { columns: ["created_at"], limit: 200 },
+  New: { columns: ["created_at"], limit: 50 },
+  Top: { columns: ["score", "created_at"], limit: 200 },
+};
 
 function timeAgo(dateStr) {
   const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000);
@@ -23,7 +32,7 @@ function hotScore(score, createdAt) {
 }
 
 // ─── Post Card ────────────────────────────────────────────────────────────────
-function PostCard({ post, userId }) {
+function PostCard({ post }) {
   const router = useRouter();
 
   return (
@@ -32,7 +41,6 @@ function PostCard({ post, userId }) {
         <div onClick={(e) => e.stopPropagation()}>
           <VoteButtons
             postId={post.id}
-            userId={userId}
             initialScore={post.score}
             initialVote={post.userVote}
           />
@@ -254,32 +262,29 @@ export default function FeedClient({ userId }) {
       query = query.in("community_id", communityIds);
     }
 
-    if (sort === "New") {
-      query = query.order("created_at", { ascending: false }).limit(50);
-    } else {
-      query = query.order("created_at", { ascending: false }).limit(200);
+    const { columns, limit } = SORT_QUERIES[sort];
+    for (const column of columns) {
+      query = query.order(column, { ascending: false });
     }
 
-    const { data, error } = await query;
+    const { data, error } = await query.limit(limit);
     if (error) {
       console.error("feed fetch error:", error);
       setLoading(false);
       return;
     }
 
-    let processed = (data ?? []).map((post) => ({
+    const processed = (data ?? []).map((post) => ({
       ...post,
       score: post.score ?? 0,
-      userVote: post.votes?.find((v) => v.user_id === userId)?.value ?? 0,
+      userVote: getUserVote(post.votes, userId),
       commentCount: post.comments?.length ?? 0,
       flair: Array.isArray(post.flairs)
         ? (post.flairs[0] ?? null)
         : (post.flairs ?? null),
     }));
 
-    if (sort === "Top") {
-      processed.sort((a, b) => b.score - a.score);
-    } else if (sort === "Hot") {
+    if (sort === "Hot") {
       processed.sort(
         (a, b) =>
           hotScore(b.score, b.created_at) - hotScore(a.score, a.created_at),
@@ -380,7 +385,7 @@ export default function FeedClient({ userId }) {
           <EmptyState filter={filter} />
         ) : (
           posts.map((post) => (
-            <PostCard key={post.id} post={post} userId={userId} />
+            <PostCard key={post.id} post={post} />
           ))
         )}
       </div>

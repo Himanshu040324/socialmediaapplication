@@ -34,7 +34,6 @@ function joinedDate(dateStr) {
 // ─── Post card ────────────────────────────────────────────────────────────────
 function PostCard({
   post,
-  userId,
   isMod,
   communityId,
   communityName,
@@ -98,7 +97,6 @@ function PostCard({
         <div onClick={(e) => e.stopPropagation()}>
           <VoteButtons
             postId={post.id}
-            userId={userId}
             initialScore={post.score}
             initialVote={post.userVote}
           />
@@ -692,7 +690,6 @@ export default function CommunityPage({
             <PostCard
               key={post.id}
               post={post}
-              userId={userId}
               isMod={isMod}
               communityId={community.id}
               communityName={community.name}
