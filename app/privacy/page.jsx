@@ -60,7 +60,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Notifications:</strong> who commented on your post, replied to you
-          or mentioned you.
+          or mentioned you, and that someone upvoted your post.
         </li>
         <li>
           <strong>Safety:</strong> bans with their reasons, and the times of your
@@ -88,9 +88,13 @@ export default function PrivacyPage() {
           people can copy it, and anyone who has the link to an image can open it.
         </li>
         <li>
-          <strong>Votes and joined communities:</strong> the pages show totals, not
-          the names of the people behind them. Please don&apos;t rely on them staying
-          secret.
+          <strong>Votes:</strong> only you can see how you voted. Other people see the
+          totals. When you upvote a post, its author gets a notification without your
+          name.
+        </li>
+        <li>
+          <strong>Joined communities:</strong> the pages show totals, not the names of
+          the people behind them. Please don&apos;t rely on them staying secret.
         </li>
         <li>
           <strong>The person who created a community:</strong> the bans there with
@@ -103,8 +107,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>The owner of sma:</strong> everything in the database, which
-          includes email addresses and who sent a report. The app doesn&apos;t show
-          your email address to other people.
+          includes email addresses, votes and who sent a report. The app doesn&apos;t
+          show your email address to other people.
         </li>
       </ul>
 
@@ -145,7 +149,10 @@ export default function PrivacyPage() {
         </li>
         <li>
           Posts and comments that were removed by an admin or by the person who created
-          the community are hidden, not erased.
+          the community are hidden, not erased. Their text, link and image address stay
+          available to you, to that person and to admins, but not to other people. The
+          title of a removed post can still appear in notifications, and an image still
+          opens for anyone who already has its link.
         </li>
         <li>
           An image that you uploaded but replaced or never posted stays in our storage.
