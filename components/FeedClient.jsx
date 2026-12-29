@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ReloadAfterJoining from "@/components/communities/ReloadAfterJoining";
 import PostCard from "@/components/posts/PostCard";
 import PostList from "@/components/posts/PostList";
 import SortTabs from "@/components/posts/SortTabs";
@@ -62,7 +63,8 @@ function EmptyState({ filter, hasJoined }) {
 
 // `query` and `firstPage` are for usePostFeed.
 export default function FeedClient({ view, query, firstPage, hasJoined }) {
-  const feed = usePostFeed({ query, firstPage });
+  // Without `hasJoined`, the empty list would stay after joining a first community.
+  const feed = usePostFeed({ query: { ...query, hasJoined }, firstPage });
   const { view: shownView, isPending, changeView } = useFeedView(view);
 
   return (
@@ -97,6 +99,8 @@ export default function FeedClient({ view, query, firstPage, hasJoined }) {
         renderPost={(post) => <PostCard key={post.id} post={post} />}
         emptyState={<EmptyState filter={view.filter} hasJoined={hasJoined} />}
       />
+
+      {!hasJoined && <ReloadAfterJoining pageData={firstPage} />}
     </div>
   );
 }

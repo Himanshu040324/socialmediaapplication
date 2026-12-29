@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ReloadButton from "@/components/ReloadButton";
+import ReloadAfterJoining from "@/components/communities/ReloadAfterJoining";
 import SubmitPostClient from "@/components/SubmitPostClient";
 
 const ACTION_CLASS =
@@ -44,6 +45,7 @@ export default function CreatePost({ communities, ...formProps }) {
         <Link href="/communities" className={ACTION_CLASS}>
           Browse communities
         </Link>
+        <ReloadAfterJoining pageData={communities} />
       </Notice>
     );
   }

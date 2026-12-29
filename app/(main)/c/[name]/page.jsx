@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getBannedUsers, getCommunityBan } from "@/lib/communityBans";
 import { getFirstFeedPage, getPostCount } from "@/lib/feed";
 import { parseFeedView } from "@/lib/feedView";
+import { isCommunityMember } from "@/lib/memberships";
 import { getOpenReports } from "@/lib/reports";
 
 export default async function CommunityPageRoute({ params, searchParams }) {
@@ -42,7 +43,7 @@ export default async function CommunityPageRoute({ params, searchParams }) {
     bans,
     reports,
     { count: memberCount },
-    { data: membership },
+    isMember,
     { data: flairs },
     firstPage,
     postCount,
@@ -57,12 +58,7 @@ export default async function CommunityPageRoute({ params, searchParams }) {
       .select("*", { count: "exact", head: true })
       .eq("community_id", community.id),
 
-    supabase
-      .from("community_members")
-      .select("user_id")
-      .eq("community_id", community.id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
+    isCommunityMember(supabase, { communityId: community.id, userId: user.id }),
 
     supabase
       .from("flairs")
@@ -77,15 +73,13 @@ export default async function CommunityPageRoute({ params, searchParams }) {
   return (
     <CommunityPage
       community={community}
-      memberCount={memberCount ?? 0}
-      isMember={!!membership}
+      membership={{ isMember, memberCount: memberCount ?? 0 }}
       isCreator={isCreator}
       view={{ sort, flair }}
       query={query}
       firstPage={firstPage}
       postCount={postCount}
       flairs={flairs ?? []}
-      userId={user.id}
       ban={ban}
       bans={bans}
       reports={reports}

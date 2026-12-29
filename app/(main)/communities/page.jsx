@@ -1,5 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import Link from 'next/link'
+import ReloadAfterJoining from '@/components/communities/ReloadAfterJoining'
 import { requireUser } from '@/lib/auth'
 
 export default async function CommunitiesPage() {
@@ -30,6 +31,7 @@ export default async function CommunitiesPage() {
 
   return (
     <div className="communities-root">
+      <ReloadAfterJoining pageData={communities ?? []} />
 
       {/* Header */}
       <div className="page-header">
