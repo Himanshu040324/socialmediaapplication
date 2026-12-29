@@ -11,6 +11,7 @@ import {
 } from '@/actions/adminActions'
 import BanReasonForm from '@/components/bans/BanReasonForm'
 import ErrorToast from '@/components/ErrorToast'
+import ReportList from '@/components/reports/ReportList'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function timeAgo(dateStr) {
@@ -456,13 +457,14 @@ function PostsTab({ posts: initialPosts }) {
 }
 
 // ─── Main AdminDashboard ──────────────────────────────────────────────────────
-const TABS = ['Overview', 'Users', 'Communities', 'Posts']
+const TABS = ['Overview', 'Reports', 'Users', 'Communities', 'Posts']
 
 export default function AdminDashboard({
   stats,
   users,
   communities,
   posts,
+  reports,
   signupsChart,
   currentUserId,
 }) {
@@ -516,6 +518,7 @@ export default function AdminDashboard({
             onMouseLeave={e => { if (activeTab !== tab) e.currentTarget.style.color = 'var(--mv-dim)' }}
           >
             {tab}
+            {tab === 'Reports'     && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--mv-dim)' }}>{reports.total}</span>}
             {tab === 'Users'       && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--mv-dim)' }}>{stats.totalUsers}</span>}
             {tab === 'Communities' && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--mv-dim)' }}>{stats.totalCommunities}</span>}
             {tab === 'Posts'       && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--mv-dim)' }}>{stats.totalPosts}</span>}
@@ -542,6 +545,13 @@ export default function AdminDashboard({
 
           {/* Signups chart */}
           <SignupsChart data={signupsChart} />
+        </div>
+      )}
+
+      {/* ── Reports tab ── */}
+      {activeTab === 'Reports' && (
+        <div className="flex flex-col gap-3">
+          <ReportList reports={reports} />
         </div>
       )}
 

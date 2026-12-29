@@ -35,6 +35,7 @@ function ShieldIcon() {
 //   communityName   (used in post-level actions)
 //   isPinned        boolean (posts only)
 //   isRemoved       boolean
+//   canBan          boolean, false for an admin who isn't the community's creator
 //   onRemoved(id, removed)   called optimistically
 //   onPinToggled(id, pinned) called optimistically (posts only)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -47,6 +48,7 @@ export default function ModMenu({
   communityName,
   isPinned     = false,
   isRemoved    = false,
+  canBan       = true,
   onRemoved,
   onPinToggled,
 }) {
@@ -167,16 +169,18 @@ export default function ModMenu({
               </button>
 
               {/* Ban user */}
-              <button
-                onClick={() => setView('ban')}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-orange-400 hover:text-orange-300 hover:bg-mv-surface-2 transition-colors text-left"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                  <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2"/>
-                  <path d="M3 3l8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-                Ban u/{targetAuthorName ?? 'user'}
-              </button>
+              {canBan && (
+                <button
+                  onClick={() => setView('ban')}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-orange-400 hover:text-orange-300 hover:bg-mv-surface-2 transition-colors text-left"
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                    <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2"/>
+                    <path d="M3 3l8 8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  </svg>
+                  Ban u/{targetAuthorName ?? 'user'}
+                </button>
+              )}
             </div>
           )}
 
