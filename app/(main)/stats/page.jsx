@@ -120,14 +120,13 @@ export default async function StatsRoute() {
     .slice(0, 5);
 
   // ─── 3. Karma leaderboard today ─────────────────────────────────────────────
-  // Sum vote values on posts created today, per author
+  // Sum the scores of posts created today, per author
   const { data: todayPostsForKarma } = await supabase
     .from("posts")
     .select(
       `
-      author_id,
-      profiles:public_profiles!posts_author_id_fkey(username),
-      votes(value)
+      author_id, score,
+      profiles:public_profiles!posts_author_id_fkey(username)
     `,
     )
     .gte("created_at", today0h)
@@ -138,9 +137,8 @@ export default async function StatsRoute() {
     .from("comments")
     .select(
       `
-      author_id,
-      profiles:public_profiles!comments_author_id_fkey(username),
-      comment_votes(value)
+      author_id, score,
+      profiles:public_profiles!comments_author_id_fkey(username)
     `,
     )
     .gte("created_at", today0h)
@@ -157,7 +155,7 @@ export default async function StatsRoute() {
         username: post.profiles?.username ?? "deleted",
         karma: 0,
       };
-    karmaMap[uid].karma += post.votes?.reduce((s, v) => s + v.value, 0) ?? 0;
+    karmaMap[uid].karma += post.score;
   }
 
   for (const comment of todayComments ?? []) {
@@ -169,8 +167,7 @@ export default async function StatsRoute() {
         username: comment.profiles?.username ?? "deleted",
         karma: 0,
       };
-    karmaMap[uid].karma +=
-      comment.comment_votes?.reduce((s, v) => s + v.value, 0) ?? 0;
+    karmaMap[uid].karma += comment.score;
   }
 
   const karmaLeaderboard = Object.values(karmaMap)
@@ -188,7 +185,7 @@ export default async function StatsRoute() {
   ] = await Promise.all([
     supabase
       .from("posts")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("is_removed", false)
       .is("deleted_at", null),
     supabase
@@ -197,7 +194,7 @@ export default async function StatsRoute() {
     supabase.from("communities").select("*", { count: "exact", head: true }),
     supabase
       .from("posts")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .gte("created_at", today0h)
       .eq("is_removed", false)
       .is("deleted_at", null),

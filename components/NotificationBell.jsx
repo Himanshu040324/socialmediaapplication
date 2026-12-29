@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { NOTIFICATION_COLUMNS, toNotification } from '@/lib/notifications'
 
 function timeAgo(dateStr) {
   const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000)
@@ -46,9 +47,9 @@ const COLORS = {
 }
 
 function notificationText(n) {
-  const actor = n.profiles?.username ?? 'Someone'
+  const actor = n.actor_name ?? 'deleted'
   switch (n.type) {
-    case 'post_upvote':   return <><span className="font-semibold text-mv-text">u/{actor}</span> upvoted your post</>
+    case 'post_upvote':   return 'Someone upvoted your post'
     case 'post_comment':  return <><span className="font-semibold text-mv-text">u/{actor}</span> commented on your post</>
     case 'comment_reply': return <><span className="font-semibold text-mv-text">u/{actor}</span> replied to your comment</>
     case 'mention':       return <><span className="font-semibold text-mv-text">u/{actor}</span> mentioned you in a comment</>
@@ -110,21 +111,12 @@ export default function NotificationBell({ userId }) {
   const fetchNotifications = useCallback(async () => {
     const { data } = await supabase
       .from('notifications')
-      .select(`
-        id, type, is_read, created_at, post_id, comment_id,
-        profiles:public_profiles!notifications_actor_id_fkey(username),
-        posts(title)
-      `)
+      .select(NOTIFICATION_COLUMNS)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(20)
 
-    setNotifications(
-      (data ?? []).map(n => ({
-        ...n,
-        post_title: n.posts?.title ?? null,
-      }))
-    )
+    setNotifications((data ?? []).map(toNotification))
   }, [userId])
 
   useEffect(() => { fetchNotifications() }, [fetchNotifications])

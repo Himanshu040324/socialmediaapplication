@@ -7,6 +7,7 @@ import Link                 from 'next/link'
 import FlairBadge           from '@/components/FlairBadge'
 import LazyRichTextEditor   from '@/components/LazyRichTextEditor'
 import CommunityPicker      from '@/components/posts/CommunityPicker'
+import { getPostRefusal }    from '@/lib/postRefusal'
 import { getRateLimitError } from '@/lib/rateLimits'
 import { getPostBodyError }  from '@/lib/validation'
 
@@ -46,10 +47,8 @@ const POST_TYPES = [
   },
 ]
 
-function getSubmitError(error, communityName) {
-  if (error.code === NOT_ALLOWED_CODE) {
-    return `You can't post in c/${communityName}. You may have been banned from it.`
-  }
+async function getSubmitError(supabase, error, post) {
+  if (error.code === NOT_ALLOWED_CODE) return getPostRefusal(supabase, post)
   return getRateLimitError(error) ?? 'Failed to create post. Please try again.'
 }
 
@@ -151,7 +150,12 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
       .single()
 
     if (error) {
-      setErrors({ submit: getSubmitError(error, community.name) })
+      const submitError = await getSubmitError(supabase, error, {
+        community,
+        flairId: payload.flair_id,
+        userId,
+      })
+      setErrors({ submit: submitError })
       setSubmitting(false)
       return
     }

@@ -7,7 +7,7 @@ import DeletedPost from "@/components/posts/DeletedPost";
 import PostDetail from "@/components/posts/PostDetail";
 import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
-import { COMMENT_COLUMNS, countComments } from "@/lib/comments";
+import { countComments, getComments } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
 import { getPost } from "@/lib/posts";
 
@@ -34,14 +34,7 @@ export default async function PostPage({ params }) {
 
   if (post.is_removed && !canRemove) redirect(`/c/${community.name}`);
 
-  const { data: comments, error: commentsError } = await supabase
-    .from("comments")
-    .select(COMMENT_COLUMNS)
-    .eq("post_id", post.id)
-    .order("created_at", { ascending: true });
-
-  if (commentsError)
-    throw new Error(`Could not load the comments: ${commentsError.message}`);
+  const comments = await getComments(supabase, post.id, user.id);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">

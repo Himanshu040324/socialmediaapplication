@@ -22,7 +22,7 @@ export default async function AdminDashboardPage() {
     { data: allCommunities },
     { data: recentPosts },
     { count: totalComments },
-    { count: totalVotes },
+    { data: totalVotes },
     { count: removedPosts },
     { count: bannedUsers },
     { count: postsToday },
@@ -42,10 +42,10 @@ export default async function AdminDashboardPage() {
         id, name, description, avatar_url, created_at,
         profiles!communities_created_by_fkey(username),
         community_members(count),
-        posts(count)
+        readable_posts(count)
       `,
       )
-      .is("posts.deleted_at", null)
+      .is("readable_posts.deleted_at", null)
       .order("created_at", { ascending: false }),
 
     // Recent 100 posts for the posts tab
@@ -65,16 +65,16 @@ export default async function AdminDashboardPage() {
     // Total comments
     supabase
       .from("comments")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .is("deleted_at", null),
 
-    // Total votes
-    supabase.from("votes").select("*", { count: "exact", head: true }),
+    // Total votes on posts
+    supabase.rpc("get_vote_count"),
 
     // Removed posts
     supabase
       .from("posts")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("is_removed", true)
       .is("deleted_at", null),
 
@@ -87,7 +87,7 @@ export default async function AdminDashboardPage() {
     // Posts today
     supabase
       .from("posts")
-      .select("*", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .gte("created_at", today0h)
       .eq("is_removed", false)
       .is("deleted_at", null),
@@ -132,7 +132,7 @@ export default async function AdminDashboardPage() {
   const communities = (allCommunities ?? []).map((c) => ({
     ...c,
     memberCount: c.community_members?.[0]?.count ?? 0,
-    postCount: c.posts?.[0]?.count ?? 0,
+    postCount: c.readable_posts?.[0]?.count ?? 0,
   }));
 
   const posts = (recentPosts ?? []).map((p) => ({
@@ -159,7 +159,7 @@ export default async function AdminDashboardPage() {
   // Get exact total posts count
   const { count: exactPostCount } = await supabase
     .from("posts")
-    .select("*", { count: "exact", head: true })
+    .select("id", { count: "exact", head: true })
     .eq("is_removed", false)
     .is("deleted_at", null);
   stats.totalPosts = exactPostCount ?? 0;
