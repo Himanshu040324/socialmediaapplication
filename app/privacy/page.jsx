@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LegalPage from "@/components/legal/LegalPage";
 
 export const metadata = {
@@ -64,7 +65,10 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Safety:</strong> bans with their reasons, and the times of your
-          latest actions, which we need for the limits against spam.
+          latest actions, which we need for the limits against spam. Of a deleted account,
+          we keep the username, so that nobody else can take it. We also keep its bans,
+          with a scrambled version (a hash) of the email address, so that a new account
+          with that address is banned as well.
         </li>
         <li>
           <strong>Technical details:</strong> as on every website, your browser sends
@@ -155,6 +159,15 @@ export default function PrivacyPage() {
           opens for anyone who already has its link.
         </li>
         <li>
+          When you delete your account, we delete your profile, your email address, your
+          password, your votes, the list of communities you joined, your notifications and
+          your pictures. Your posts with their images, your comments, the communities you
+          created and the reports you sent stay without your name. The links of those
+          images still contain the random number that your account had. If you don&apos;t
+          want your posts and comments to stay, delete them first, because you can&apos;t do
+          it afterwards.
+        </li>
+        <li>
           When you replace your picture or banner, the old file is deleted from our
           storage. An image for a post is only uploaded when you post it. If the
           connection breaks in between, a file can stay behind. Files that were replaced
@@ -178,8 +191,11 @@ export default function PrivacyPage() {
           2026.
         </li>
         <li>
-          At the moment, you can&apos;t delete your whole account or download your
-          information in the app, and there is no contact address for this yet.
+          You can <Link href="/delete-account">delete your account</Link>.
+        </li>
+        <li>
+          At the moment, you can&apos;t download your information in the app, and there is
+          no contact address for this yet.
         </li>
       </ul>
 

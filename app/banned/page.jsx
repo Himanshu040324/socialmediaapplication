@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/actions/logoutAction";
 import AuthCard from "@/components/auth/AuthCard";
@@ -38,6 +39,11 @@ export default async function BannedPage() {
         Have another account?{" "}
         <button type="submit" className="signup-link">Sign out</button>
       </form>
+
+      <p className="signup-text">
+        Don&apos;t want this account any more?{" "}
+        <Link href="/delete-account" className="signup-link">Delete it</Link>
+      </p>
 
       <LegalLinks className="mt-5 justify-center" />
     </AuthCard>

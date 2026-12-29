@@ -31,13 +31,19 @@ export default function TermsPage() {
           <Link href="/forgot-password">Forgot password</Link> if you don&apos;t know
           it any more. This signs you out on your other devices.
         </li>
+        <li>
+          You can <Link href="/delete-account">delete your account</Link>. Your posts,
+          comments and communities stay then, without your name. Nobody can use your
+          username again, not even you.
+        </li>
       </ul>
 
       <h2>What you post</h2>
       <ul>
         <li>
           What you write and upload stays yours. By posting it, you let us store it
-          and show it to other people in sma.
+          and show it to other people in sma. If you don&apos;t want it to stay after you
+          delete your account, delete it first.
         </li>
         <li>Only post things that you are allowed to share.</li>
         <li>
@@ -70,13 +76,18 @@ export default function TermsPage() {
         <li>
           The person who created a community can remove posts and comments there, and
           ban people from it. Someone who is banned from a community can still read
-          it, but can&apos;t post, comment, vote or join there.
+          it, but can&apos;t post, comment, vote or join there. If the person who created
+          the community deletes their account, only the admins can do this.
         </li>
         <li>
           Admins can remove posts and comments everywhere, delete a community with
           everything in it, and ban an account from sma. A banned account can&apos;t
           use the app, so its owner can&apos;t change or delete its posts and comments
           either.
+        </li>
+        <li>
+          People who are banned can still delete their account, but that doesn&apos;t end a
+          ban. A new account with the same email address is banned from the same places.
         </li>
         <li>
           To keep spam out, there are limits on how often one account can post,

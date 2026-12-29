@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/actions/logoutAction";
 import AuthCard from "@/components/auth/AuthCard";
@@ -26,6 +27,8 @@ export default async function ChooseUsernamePage() {
       <form action={logoutAction} className="signup-text">
         Wrong account?{" "}
         <button type="submit" className="signup-link">Sign out</button>
+        {" "}or{" "}
+        <Link href="/delete-account" className="signup-link">delete it</Link>
       </form>
     </AuthCard>
   );

@@ -1,7 +1,18 @@
-export default function SubmitButton({ isPending, pendingLabel, disabled = false, children }) {
+// `isDangerous` makes it red, for something that can't be undone.
+export default function SubmitButton({
+  isPending,
+  pendingLabel,
+  disabled = false,
+  isDangerous = false,
+  children,
+}) {
   return (
     <>
-      <button type="submit" className="submit-btn" disabled={isPending || disabled}>
+      <button
+        type="submit"
+        className={isDangerous ? "submit-btn submit-btn-dangerous" : "submit-btn"}
+        disabled={isPending || disabled}
+      >
         {isPending ? (
           <span className="btn-inner">
             <span className="spinner" />
@@ -18,6 +29,7 @@ export default function SubmitButton({ isPending, pendingLabel, disabled = false
       </button>
       <style>{`
         .submit-btn { height: 46px; background: var(--mv-primary); border: none; border-radius: 10px; color: var(--mv-text); font-size: 14px; font-weight: 600; font-family: 'Syne', sans-serif; cursor: pointer; transition: opacity 0.15s, transform 0.1s; letter-spacing: 0.03em; margin-top: 2px; }
+        .submit-btn-dangerous { background: #b3304c; }
         .submit-btn:hover:not(:disabled) { opacity: 0.88; }
         .submit-btn:active:not(:disabled) { transform: scale(0.98); }
         .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
