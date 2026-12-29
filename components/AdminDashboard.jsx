@@ -144,7 +144,7 @@ function UsersTab({ users: initialUsers, currentUserId }) {
   const [loadingId, setLoadingId] = useState(null)
 
   const filtered = users.filter(u =>
-    u.username?.toLowerCase().includes(search.toLowerCase())
+    (u.username ?? '').toLowerCase().includes(search.toLowerCase())
   )
 
   function toggleBan(user) {
@@ -202,9 +202,9 @@ function UsersTab({ users: initialUsers, currentUserId }) {
                   </div>
                   <div>
                     <p style={{ margin: 0, fontWeight: 600, color: 'var(--mv-text)', fontSize: '12px' }}>
-                      u/{user.username}
+                      {user.username ? `u/${user.username}` : 'No username yet'}
                     </p>
-                    {user.is_admin && (
+                    {user.role === 'admin' && (
                       <span style={{ fontSize: '10px', color: 'var(--mv-primary)', fontWeight: 600 }}>Admin</span>
                     )}
                   </div>
@@ -223,7 +223,7 @@ function UsersTab({ users: initialUsers, currentUserId }) {
                 </span>
               </Td>
               <Td right>
-                {user.id !== currentUserId && !user.is_admin && (
+                {user.id !== currentUserId && user.role !== 'admin' && (
                   <ActionBtn
                     onClick={() => toggleBan(user)}
                     disabled={isPending && loadingId === user.id}

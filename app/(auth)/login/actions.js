@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { getHomePath } from '@/lib/homePath'
 import { redirect } from 'next/navigation'
 
 export async function loginAction(formData) {
@@ -18,15 +19,5 @@ export async function loginAction(formData) {
     return { error: error.message }
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', data.user.id)
-    .single()
-
-  if (profile?.role === 'admin') {
-    redirect('/admin/dashboard')
-  } else {
-    redirect('/feed')
-  }
+  redirect(await getHomePath(supabase, data.user.id))
 }

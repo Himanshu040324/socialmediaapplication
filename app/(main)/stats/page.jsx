@@ -1,16 +1,13 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
 import StatsPage from "@/components/StatsPage";
+import { requireUser } from "@/lib/auth";
 
 export const revalidate = 300; // recompute every 5 minutes
 
 export default async function StatsRoute() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const now = new Date();
   const day7ago = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -91,7 +88,7 @@ export default async function StatsRoute() {
       `
     id, title, type, created_at, score,
     author_id,
-    profiles!posts_author_id_fkey(username),
+    profiles:public_profiles!posts_author_id_fkey(username),
     communities(id, name),
     comments(id),
     flairs(id, name, color)
@@ -125,7 +122,7 @@ export default async function StatsRoute() {
     .select(
       `
       author_id,
-      profiles!posts_author_id_fkey(username),
+      profiles:public_profiles!posts_author_id_fkey(username),
       votes(value)
     `,
     )
@@ -138,7 +135,7 @@ export default async function StatsRoute() {
     .select(
       `
       author_id,
-      profiles!comments_author_id_fkey(username),
+      profiles:public_profiles!comments_author_id_fkey(username),
       comment_votes(value)
     `,
     )
@@ -189,7 +186,9 @@ export default async function StatsRoute() {
       .from("posts")
       .select("*", { count: "exact", head: true })
       .eq("is_removed", false),
-    supabase.from("profiles").select("*", { count: "exact", head: true }),
+    supabase
+      .from("public_profiles")
+      .select("*", { count: "exact", head: true }),
     supabase.from("communities").select("*", { count: "exact", head: true }),
     supabase
       .from("posts")

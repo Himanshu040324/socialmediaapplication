@@ -4,13 +4,14 @@ import Link               from "next/link";
 import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
+import { requireUser } from "@/lib/auth";
+import { sanitizePostHtml } from "@/lib/sanitizeHtml";
 
 export default async function PostPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: post } = await supabase
   .from("posts")
@@ -19,7 +20,7 @@ export default async function PostPage({ params }) {
     is_removed,
     author_id,
     score,
-    profiles!posts_author_id_fkey(username),
+    profiles:public_profiles!posts_author_id_fkey(username),
     communities(id, name, created_by),
     votes(user_id, value),
     flairs(id, name, color)
@@ -56,7 +57,7 @@ const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
     .from("comments")
     .select(`
       id, body, created_at, author_id, parent_comment_id, is_removed,
-      profiles!comments_author_id_fkey(username),
+      profiles:public_profiles!comments_author_id_fkey(username),
       comment_votes(user_id, value)
     `)
     .eq("post_id", post.id)
@@ -135,7 +136,7 @@ const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
 
             {/* Body */}
             {post.type === "text" && post.body && (
-              <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: post.body }} />
+              <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
             )}
 
             {/* Image */}

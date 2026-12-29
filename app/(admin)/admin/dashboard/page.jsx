@@ -1,16 +1,12 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/adminAuth";
 import AdminDashboard from "@/components/AdminDashboard";
 
 export const revalidate = 60; // refresh every minute
 
 export default async function AdminDashboardPage() {
+  const user = await requireAdmin();
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
 
   const now = new Date();
   const today0h = new Date(
@@ -33,7 +29,7 @@ export default async function AdminDashboardPage() {
     // All users with post count
     supabase
       .from("profiles")
-      .select("id, username, created_at, is_admin, is_banned")
+      .select("id, username, created_at, role, is_banned")
       .order("created_at", { ascending: false }),
 
     // All communities with creator profile

@@ -1,21 +1,15 @@
-import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import { getCurrentUser, requireUser } from "@/lib/auth";
+import { CHOOSE_USERNAME_PATH } from "@/lib/homePath";
 
 export default async function MainLayout({ children }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
+  const { profile } = await getCurrentUser();
 
-  // Fetch profile: username, avatar, role
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("username, avatar_url, role")
-    .eq("id", user.id)
-    .single();
+  // Google and GitHub accounts start without a username.
+  if (profile && !profile.username) redirect(CHOOSE_USERNAME_PATH);
 
   const userName =
     profile?.username ||

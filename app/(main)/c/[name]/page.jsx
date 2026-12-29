@@ -1,7 +1,8 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import CommunityPage from "@/components/CommunityPage";
+import { requireUser } from "@/lib/auth";
 
 function BannedView({ communityName, reason }) {
   return (
@@ -58,10 +59,7 @@ export default async function CommunityPageRoute({ params }) {
   const { name } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: community } = await supabase
     .from("communities")
@@ -69,7 +67,7 @@ export default async function CommunityPageRoute({ params }) {
       `
       id, name, description, banner_url, avatar_url, created_at,
       created_by,
-      profiles!communities_created_by_fkey(username)
+      profiles:public_profiles!communities_created_by_fkey(username)
     `,
     )
     .eq("name", name)
@@ -120,7 +118,7 @@ export default async function CommunityPageRoute({ params }) {
     is_removed, is_pinned,
     author_id,
     score,
-    profiles!posts_author_id_fkey(username),
+    profiles:public_profiles!posts_author_id_fkey(username),
     votes(user_id, value),
     comments(id),
     flairs(id, name, color)

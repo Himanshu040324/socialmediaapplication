@@ -1,14 +1,13 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { getKarma } from "@/lib/karma";
 import ProfilePage from "@/components/ProfilePage";
+import { requireUser } from "@/lib/auth";
 
 export default async function OwnProfilePage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -18,7 +17,8 @@ export default async function OwnProfilePage() {
 
   if (!profile) redirect("/login");
 
-  // Karma = sum of all votes received on the user's posts
+  const karma = await getKarma(supabase, user.id);
+
   // Posts by this user
   const { data: posts } = await supabase
     .from("posts")

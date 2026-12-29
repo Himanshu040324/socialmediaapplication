@@ -60,6 +60,10 @@ function UserAvatar({ avatarUrl, userName, size = 36 }) {
         alt={userName || "User avatar"}
         width={size}
         height={size}
+        // Pictures come from Google, GitHub or Supabase. Next.js refuses hosts it
+        // isn't configured for, and gains nothing by resizing one this small.
+        unoptimized
+        referrerPolicy="no-referrer"
         style={{
           borderRadius: "50%",
           objectFit: "cover",
