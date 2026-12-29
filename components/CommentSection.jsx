@@ -398,8 +398,8 @@ function Comment({
 
 // ─── Main CommentSection ──────────────────────────────────────────────────────
 // `isMod` is for people who may remove comments, and `canBan` for those who may
-// also ban people from the community. `readOnly` hides everything a person banned
-// from the community can't use.
+// also ban people from the community. `readOnly` hides everything that writes, for
+// people banned from the community and for deleted posts.
 export default function CommentSection({
   postId,
   userId,

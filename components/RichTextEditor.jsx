@@ -36,9 +36,11 @@ export default function RichTextEditor({
   content,
   onChange,
   placeholder = "Write something…",
+  autoFocus = false,
 }) {
   const editor = useEditor({
     immediatelyRender: false,
+    autofocus: autoFocus ? "end" : false,
 
     extensions: [
       StarterKit.configure({
