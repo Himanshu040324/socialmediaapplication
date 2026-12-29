@@ -1,16 +1,13 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
 import StatsPage from "@/components/StatsPage";
+import { requireUser } from "@/lib/auth";
 
 export const revalidate = 300; // recompute every 5 minutes
 
 export default async function StatsRoute() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const now = new Date();
   const day7ago = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();

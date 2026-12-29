@@ -1,13 +1,13 @@
 import { createClient }    from "@/utils/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import SubmitPostClient   from "@/components/SubmitPostClient";
+import { requireUser } from "@/lib/auth";
 
 export default async function SubmitPostPage({ params }) {
   const { name } = await params;
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: community } = await supabase
     .from("communities")

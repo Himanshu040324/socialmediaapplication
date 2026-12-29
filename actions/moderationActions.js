@@ -1,12 +1,12 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { requireUser } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 // ─── Guard: verify the calling user is this community's creator ───────────────
 async function assertMod(supabase, communityId) {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  const user = await requireUser()
 
   const { data: community } = await supabase
     .from('communities')

@@ -48,17 +48,11 @@
 
 
 
-import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
 import FeedClient from "@/components/FeedClient";
+import { requireUser } from "@/lib/auth";
 
 export default async function FeedPage() {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   return <FeedClient userId={user.id} />;
 }

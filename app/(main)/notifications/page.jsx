@@ -1,12 +1,11 @@
 import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
 import NotificationsClient from '@/components/NotificationsClient'
+import { requireUser } from '@/lib/auth'
 
 export default async function NotificationsPage() {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const user = await requireUser()
 
   // Fetch first page server-side for instant render
   const { data } = await supabase

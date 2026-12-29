@@ -1,12 +1,11 @@
 import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { requireUser } from '@/lib/auth'
 
 export default async function CommunitiesPage() {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const user = await requireUser()
 
   // Fetch all communities with member count
   const { data: communities } = await supabase

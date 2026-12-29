@@ -4,13 +4,13 @@ import Link               from "next/link";
 import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
+import { requireUser } from "@/lib/auth";
 
 export default async function PostPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: post } = await supabase
   .from("posts")

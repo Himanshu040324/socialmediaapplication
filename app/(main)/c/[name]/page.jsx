@@ -1,7 +1,8 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import CommunityPage from "@/components/CommunityPage";
+import { requireUser } from "@/lib/auth";
 
 function BannedView({ communityName, reason }) {
   return (
@@ -58,10 +59,7 @@ export default async function CommunityPageRoute({ params }) {
   const { name } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   const { data: community } = await supabase
     .from("communities")

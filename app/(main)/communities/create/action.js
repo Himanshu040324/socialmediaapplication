@@ -3,13 +3,13 @@
 import { createClient } from '@/utils/supabase/server'
 import { getNameError } from '@/lib/validation'
 import { redirect } from 'next/navigation'
+import { requireUser } from '@/lib/auth'
 
 export async function createCommunityAction(formData) {
   const supabase = await createClient()
 
   // Get current user
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const user = await requireUser()
 
   const name        = formData.get('name')?.trim()
   const description = formData.get('description')?.trim()

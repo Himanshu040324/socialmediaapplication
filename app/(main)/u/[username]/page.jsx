@@ -1,16 +1,14 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getKarma } from "@/lib/karma";
 import ProfilePage from "@/components/ProfilePage";
+import { requireUser } from "@/lib/auth";
 
 export default async function PublicProfilePage({ params }) {
   const { username } = await params;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const user = await requireUser();
 
   // Fetch the profile being viewed. The name comes from the address, where
   // "Jane Doe" is written as "Jane%20Doe".
