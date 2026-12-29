@@ -3,7 +3,9 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import AuthCard from '@/components/auth/AuthCard'
+import EmailField from '@/components/auth/EmailField'
 import FormError from '@/components/auth/FormError'
+import NewPasswordFields from '@/components/auth/NewPasswordFields'
 import OAuthButtons from '@/components/auth/OAuthButtons'
 import SubmitButton from '@/components/auth/SubmitButton'
 import TermsCheckbox from '@/components/auth/TermsCheckbox'
@@ -12,28 +14,9 @@ import { parseSignupForm } from '@/lib/validation'
 import { signupAction } from './action'
 
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [isPending, startTransition] = useTransition()
-  const [strength, setStrength] = useState(0)
-  const [passwordVal, setPasswordVal] = useState('')
-
-  function getStrength(pw) {
-    let score = 0
-    if (pw.length >= 8) score++
-    if (/[A-Z]/.test(pw)) score++
-    if (/[0-9]/.test(pw)) score++
-    if (/[^A-Za-z0-9]/.test(pw)) score++
-    return score
-  }
-
-  function handlePasswordChange(e) {
-    const val = e.target.value
-    setPasswordVal(val)
-    setStrength(getStrength(val))
-  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -55,9 +38,6 @@ export default function SignupPage() {
       }
     })
   }
-
-  const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong']
-  const strengthColors = ['', '#e05555', '#e09955', '#9f94f0', '#5dcaa5']
 
   if (success) {
     return (
@@ -115,107 +95,8 @@ export default function SignupPage() {
     <AuthCard title="Create account" subtitle="Join sma and start connecting">
       <form onSubmit={handleSubmit} className="form" noValidate>
         <UsernameField />
-
-        {/* Email */}
-        <div className="field">
-          <label htmlFor="email" className="field-label">Email</label>
-          <div className="input-wrap">
-            <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M1 5.5L8 9.5L15 5.5" stroke="currentColor" strokeWidth="1.2" />
-            </svg>
-            <input
-              id="email" name="email" type="email"
-              autoComplete="email" placeholder="you@example.com"
-              className="input" required
-            />
-          </div>
-        </div>
-
-        {/* Password */}
-        <div className="field">
-          <label htmlFor="password" className="field-label">Password</label>
-          <div className="input-wrap">
-            <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.2" />
-              <circle cx="8" cy="10.5" r="1" fill="currentColor" />
-            </svg>
-            <input
-              id="password" name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password" placeholder="Min. 8 characters"
-              className="input" required
-              onChange={handlePasswordChange}
-            />
-            <button type="button" className="eye-btn"
-              onClick={() => setShowPassword(p => !p)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}>
-              {showPassword ? (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.2" />
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
-                  <line x1="2" y1="2" x2="14" y2="14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.2" />
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              )}
-            </button>
-          </div>
-          {/* Password strength bar */}
-          {passwordVal.length > 0 && (
-            <div className="strength-wrap">
-              <div className="strength-bars">
-                {[1, 2, 3, 4].map(n => (
-                  <div key={n} className="strength-bar"
-                    style={{ background: n <= strength ? strengthColors[strength] : 'var(--mv-border)' }}
-                  />
-                ))}
-              </div>
-              <span className="strength-label" style={{ color: strengthColors[strength] }}>
-                {strengthLabels[strength]}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Confirm Password */}
-        <div className="field">
-          <label htmlFor="confirm" className="field-label">Confirm password</label>
-          <div className="input-wrap">
-            <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M6 10.5l1.5 1.5 2.5-2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <input
-              id="confirm" name="confirm"
-              type={showConfirm ? 'text' : 'password'}
-              autoComplete="new-password" placeholder="Repeat your password"
-              className="input" required
-            />
-            <button type="button" className="eye-btn"
-              onClick={() => setShowConfirm(p => !p)}
-              aria-label={showConfirm ? 'Hide password' : 'Show password'}>
-              {showConfirm ? (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.2" />
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
-                  <line x1="2" y1="2" x2="14" y2="14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" strokeWidth="1.2" />
-                  <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
-                </svg>
-              )}
-            </button>
-          </div>
-        </div>
-
+        <EmailField />
+        <NewPasswordFields />
         <TermsCheckbox />
         <FormError message={error} />
         <SubmitButton isPending={isPending} pendingLabel="Creating account...">
@@ -239,12 +120,6 @@ export default function SignupPage() {
       </p>
 
       <style>{`
-        .eye-btn { position: absolute; right: 14px; background: none; border: none; cursor: pointer; color: var(--mv-dim); padding: 0; display: flex; align-items: center; transition: color 0.15s; }
-        .eye-btn:hover { color: var(--mv-muted); }
-        .strength-wrap { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-        .strength-bars { display: flex; gap: 4px; flex: 1; }
-        .strength-bar { height: 3px; flex: 1; border-radius: 2px; transition: background 0.3s; }
-        .strength-label { font-size: 11px; font-weight: 500; min-width: 36px; text-align: right; transition: color 0.3s; }
         .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; animation: fade-up 0.5s 0.25s cubic-bezier(0.16,1,0.3,1) both; }
         .divider-line { flex: 1; height: 0.5px; background: var(--mv-border); }
         .divider-text { font-size: 12px; color: var(--mv-dim); white-space: nowrap; letter-spacing: 0.04em; }

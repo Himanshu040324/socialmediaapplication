@@ -89,6 +89,8 @@ export default function AuthCard({ title, subtitle, children }) {
         }
         .input::placeholder { color: var(--mv-dim); }
         .input:focus { border-color: var(--mv-primary); background: #1a1a30; }
+        .eye-btn { position: absolute; right: 14px; background: none; border: none; cursor: pointer; color: var(--mv-dim); padding: 0; display: flex; align-items: center; transition: color 0.15s; }
+        .eye-btn:hover { color: var(--mv-muted); }
         .signup-text { text-align: center; font-size: 13px; color: var(--mv-muted); margin: 20px 0 0; animation: fade-up 0.5s 0.35s cubic-bezier(0.16,1,0.3,1) both; }
         .signup-link { color: var(--mv-accent); text-decoration: none; font-weight: 500; cursor: pointer; }
         .signup-link:hover { color: var(--mv-text); }
