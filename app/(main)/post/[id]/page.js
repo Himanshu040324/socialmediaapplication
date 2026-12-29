@@ -7,7 +7,7 @@ import DeletedPost from "@/components/posts/DeletedPost";
 import PostDetail from "@/components/posts/PostDetail";
 import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
-import { COMMENT_COLUMNS } from "@/lib/comments";
+import { COMMENT_COLUMNS, countComments } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
 import { getPost } from "@/lib/posts";
 
@@ -76,7 +76,7 @@ export default async function PostPage({ params }) {
         <PostDetail
           post={post}
           viewerId={user.id}
-          commentCount={comments.length}
+          commentCount={countComments(comments)}
           readOnly={isBanned}
         />
       )}
