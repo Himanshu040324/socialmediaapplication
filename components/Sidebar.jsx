@@ -128,7 +128,7 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
       <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
         {/* Create Post CTA */}
         <Link
-          href="/c/general/submit"
+          href="/submit"
           style={{
             display: "flex",
             alignItems: "center",

@@ -1,56 +1,27 @@
-import { createClient }    from "@/utils/supabase/server";
-import { redirect, notFound } from "next/navigation";
-import SubmitPostClient   from "@/components/SubmitPostClient";
+import { redirect } from "next/navigation";
+import CreatePost from "@/components/posts/CreatePost";
 import { requireUser } from "@/lib/auth";
-import { getCommunityBan } from "@/lib/communityBans";
+import { getPostableCommunities } from "@/lib/memberships";
+import { createClient } from "@/utils/supabase/server";
 
-export default async function SubmitPostPage({ params }) {
+// The same page as /submit, with this community already chosen.
+export default async function CommunitySubmitPage({ params }) {
   const { name } = await params;
+  const user = await requireUser();
   const supabase = await createClient();
 
-  const user = await requireUser();
+  const communities = await getPostableCommunities(supabase, user.id);
+  const community = communities?.find((item) => item.name === name);
 
-  const { data: community } = await supabase
-    .from("communities")
-    .select("id, name, description, avatar_url")
-    .eq("name", name)
-    .single();
-
-  if (!community) notFound();
-
-  // Check membership — only members/creators can post
-  const { data: membership } = await supabase
-    .from("community_members")
-    .select("user_id")
-    .eq("community_id", community.id)
-    .eq("user_id", user.id)
-    .single();
-
-  const { data: communityRow } = await supabase
-    .from("communities")
-    .select("created_by")
-    .eq("id", community.id)
-    .single();
-
-  const canPost = !!membership || communityRow?.created_by === user.id;
-  if (!canPost) redirect(`/c/${name}`);
-
-  // The community page tells them about the ban.
-  const ban = await getCommunityBan(supabase, community.id, user.id);
-  if (ban) redirect(`/c/${name}`);
-
-  // Fetch this community's flairs so the form can show the picker
-  const { data: flairs } = await supabase
-    .from("flairs")
-    .select("id, name, color")
-    .eq("community_id", community.id)
-    .order("created_at", { ascending: true });
+  // The community page lets them join, tells them about a ban, or isn't found.
+  if (communities && !community) redirect(`/c/${name}`);
 
   return (
-    <SubmitPostClient
-      community={community}
+    <CreatePost
+      communities={communities}
+      initialCommunity={community}
       userId={user.id}
-      flairs={flairs ?? []}
+      cancelHref={`/c/${name}`}
     />
   );
 }

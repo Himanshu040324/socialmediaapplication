@@ -6,8 +6,12 @@ import { createClient }     from '@/utils/supabase/client'
 import Link                 from 'next/link'
 import FlairBadge           from '@/components/FlairBadge'
 import LazyRichTextEditor   from '@/components/LazyRichTextEditor'
+import CommunityPicker      from '@/components/posts/CommunityPicker'
 import { getRateLimitError } from '@/lib/rateLimits'
 import { getPostBodyError }  from '@/lib/validation'
+
+// The code of an error from the database when its rules don't allow the post.
+const NOT_ALLOWED_CODE = '42501'
 
 const POST_TYPES = [
   {
@@ -42,7 +46,17 @@ const POST_TYPES = [
   },
 ]
 
-export default function SubmitPostClient({ community, userId, flairs = [] }) {
+function getSubmitError(error, communityName) {
+  if (error.code === NOT_ALLOWED_CODE) {
+    return `You can't post in c/${communityName}. You may have been banned from it.`
+  }
+  return getRateLimitError(error) ?? 'Failed to create post. Please try again.'
+}
+
+// `communities` come from getPostableCommunities. `initialCommunity` is the one that is
+// already chosen, if any.
+export default function SubmitPostClient({ communities, initialCommunity = null, userId, cancelHref }) {
+  const [community,   setCommunity]   = useState(initialCommunity)
   const [postType,    setPostType]    = useState('text')
   const [title,       setTitle]       = useState('')
   const [body,        setBody]        = useState('')
@@ -53,12 +67,23 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
   const [submitting,  setSubmitting]  = useState(false)
   const [errors,      setErrors]      = useState({})
   const imageInputRef = useRef()
+  const communityRef  = useRef()
   const supabase      = createClient()
   const router        = useRouter()
+
+  const flairs = community?.flairs ?? []
+
+  // Flairs belong to one community, so the chosen one can't stay. Everything else does.
+  function changeCommunity(newCommunity) {
+    setCommunity(newCommunity)
+    setSelectedFlair(null)
+    setErrors(prev => ({ ...prev, community: null, submit: null }))
+  }
 
   // ── Validate ──────────────────────────────────────────────────────────
   function validate() {
     const e = {}
+    if (!community)                                 e.community = 'Community is required'
     if (!title.trim())                              e.title = 'Title is required'
     if (title.trim().length > 300)                  e.title = 'Title must be under 300 characters'
     if (postType === 'link' && !linkUrl.trim())     e.link  = 'Link URL is required'
@@ -99,7 +124,12 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
   // ── Submit ────────────────────────────────────────────────────────────
   async function handleSubmit() {
     const e = validate()
-    if (Object.keys(e).length > 0) { setErrors(e); return }
+    if (Object.keys(e).length > 0) {
+      setErrors(e)
+      // It is at the top of the form, which can be out of sight.
+      if (e.community) communityRef.current.focus()
+      return
+    }
 
     setSubmitting(true)
 
@@ -121,7 +151,7 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
       .single()
 
     if (error) {
-      setErrors({ submit: getRateLimitError(error) ?? 'Failed to create post. Please try again.' })
+      setErrors({ submit: getSubmitError(error, community.name) })
       setSubmitting(false)
       return
     }
@@ -134,27 +164,17 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 font-sans">
 
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-9 h-9 rounded-xl border border-mv-border overflow-hidden bg-mv-primary/10 flex items-center justify-center shrink-0">
-          {community.avatar_url ? (
-            <img src={community.avatar_url} alt={community.name} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-sm font-bold text-mv-primary">{community.name?.[0]?.toUpperCase()}</span>
-          )}
-        </div>
-        <div>
-          <h1 className="text-base font-bold text-mv-text tracking-tight leading-none">
-            Create a post
-          </h1>
-          <Link
-            href={`/c/${community.name}`}
-            className="text-xs text-mv-accent hover:text-mv-text transition-colors mt-0.5 inline-block"
-          >
-            c/{community.name}
-          </Link>
-        </div>
-      </div>
+      <h1 className="text-base font-bold text-mv-text tracking-tight mb-6">
+        Create a post
+      </h1>
+
+      <CommunityPicker
+        ref={communityRef}
+        communities={communities}
+        community={community}
+        onChange={changeCommunity}
+        error={errors.community}
+      />
 
       <div className="bg-mv-surface border border-mv-border rounded-2xl overflow-hidden">
 
@@ -368,7 +388,7 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
         {/* Footer */}
         <div className="px-5 py-4 border-t border-mv-border flex items-center justify-between">
           <Link
-            href={`/c/${community.name}`}
+            href={cancelHref}
             className="text-xs font-semibold text-mv-dim hover:text-mv-muted border border-mv-border hover:border-mv-primary/40 px-4 py-2 rounded-xl transition-colors"
           >
             Cancel
