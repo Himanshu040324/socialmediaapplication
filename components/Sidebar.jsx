@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/actions/logoutAction";
+import LegalLinks from "@/components/legal/LegalLinks";
 import {
   Home,
   Compass,
@@ -353,6 +354,8 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
             Logout
           </button>
         </form>
+
+        <LegalLinks className="px-2.5 pt-2 font-[family-name:Syne,sans-serif]" />
       </div>
     </aside>
   );

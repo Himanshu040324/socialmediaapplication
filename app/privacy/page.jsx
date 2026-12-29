@@ -1,0 +1,182 @@
+import LegalPage from "@/components/legal/LegalPage";
+
+export const metadata = {
+  title: "Privacy Policy | sma",
+  description: "What information sma stores, who can see it and how to delete it.",
+};
+
+const COMPANIES = [
+  {
+    name: "Supabase",
+    job: "keeps the database, the sign-in and the uploaded images.",
+    policy: "https://supabase.com/privacy",
+  },
+  {
+    name: "Vercel",
+    job: "runs the website.",
+    policy: "https://vercel.com/legal/privacy-notice",
+  },
+  {
+    name: "Google",
+    job: "signs you in if you choose Google, and sends our emails through Gmail. The start page also loads its fonts from Google, so Google receives your IP address when you open that page.",
+    policy: "https://policies.google.com/privacy",
+  },
+  {
+    name: "GitHub",
+    job: "signs you in if you choose GitHub.",
+    policy:
+      "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+  },
+];
+
+// Every sentence describes what the app does. Change the text and the date when
+// that changes.
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy" updatedOn="2026-12-30">
+      <p>
+        This page says what information sma stores, who can see it and how you can
+        delete it. &quot;We&quot; means the owner of sma.
+      </p>
+
+      <h2>What we store</h2>
+      <ul>
+        <li>
+          <strong>Your account:</strong> your email address, your username and the
+          date you joined. If you use a password, only a scrambled version of it (a hash)
+          is stored, not the password itself.
+        </li>
+        <li>
+          <strong>Google or GitHub:</strong> if you sign in with one of them, the
+          details they send us, such as your name, email address and profile picture.
+          They don&apos;t give us your password.
+        </li>
+        <li>
+          <strong>Your profile:</strong> the picture, banner and bio that you add.
+        </li>
+        <li>
+          <strong>What you do in sma:</strong> your posts, comments, images and
+          votes, the communities you create or join, and the reports you send.
+        </li>
+        <li>
+          <strong>Notifications:</strong> who commented on your post, replied to you
+          or mentioned you.
+        </li>
+        <li>
+          <strong>Safety:</strong> bans with their reasons, and the times of your
+          latest actions, which we need for the limits against spam.
+        </li>
+        <li>
+          <strong>Technical details:</strong> as on every website, your browser sends
+          things like your IP address and browser type with each request. The companies
+          that run sma for us receive these and can keep them in their logs.
+        </li>
+      </ul>
+
+      <h2>What we use it for</h2>
+      <p>
+        We use it to sign you in, to show posts and profiles, to send emails about your
+        account, such as a link to reset your password, and to stop spam and abuse.
+        The app has no ads and no advertising or analytics trackers.
+      </p>
+
+      <h2>Who can see it</h2>
+      <ul>
+        <li>
+          <strong>Everyone:</strong> your username, picture, banner, bio, karma, the
+          date you joined, your posts and your comments. Treat all of this as public. Other
+          people can copy it, and anyone who has the link to an image can open it.
+        </li>
+        <li>
+          <strong>Votes and joined communities:</strong> the pages show totals, not
+          the names of the people behind them. Please don&apos;t rely on them staying
+          secret.
+        </li>
+        <li>
+          <strong>The person who created a community:</strong> the bans there with
+          their reasons, and the reports about posts and comments there. The app
+          doesn&apos;t show who sent a report.
+        </li>
+        <li>
+          <strong>Admins of sma:</strong> the list of accounts with bans and their
+          reasons, and all reports, also without the sender.
+        </li>
+        <li>
+          <strong>The owner of sma:</strong> everything in the database, which
+          includes email addresses and who sent a report. The app doesn&apos;t show
+          your email address to other people.
+        </li>
+      </ul>
+
+      <h2>Cookies</h2>
+      <p>
+        sma uses cookies to keep you signed in, and to make signing in and resetting
+        your password work. Supabase can also set a cookie of its own that helps it
+        tell people from bots. There are no advertising cookies.
+      </p>
+
+      <h2>Companies that help us run sma</h2>
+      <ul>
+        {COMPANIES.map(({ name, job, policy }) => (
+          <li key={name}>
+            <strong>{name}</strong> {job}{" "}
+            <a href={policy} target="_blank" rel="noopener noreferrer">
+              {name}&apos;s privacy policy
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p>They may handle your information in other countries than your own.</p>
+
+      <h2>Deleting things</h2>
+      <ul>
+        <li>
+          When you delete a post, its title, text, link and image are taken out of it,
+          and so is your name. The comments below it stay.
+        </li>
+        <li>
+          When you delete a comment, it is gone. If people replied to it, an empty
+          &quot;[deleted]&quot; without your name stays in its place.
+        </li>
+        <li>
+          A report keeps a copy of the post or comment it is about. That copy stays
+          when you delete the original. If the report is still open then, the image
+          stays as well.
+        </li>
+        <li>
+          Posts and comments that were removed by an admin or by the person who created
+          the community are hidden, not erased.
+        </li>
+        <li>
+          An image that you uploaded but replaced or never posted stays in our storage.
+        </li>
+        <li>
+          There is no fixed time after which your information is deleted.
+        </li>
+      </ul>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>
+          You can change your picture, banner and bio on your profile, and delete your
+          own posts and comments.
+        </li>
+        <li>
+          Photos can contain hidden details, such as the place where they were taken.
+          sma doesn&apos;t remove these, so remove them before you upload a photo if
+          you don&apos;t want to share them.
+        </li>
+        <li>
+          At the moment, you can&apos;t delete your whole account or download your
+          information in the app, and there is no contact address for this yet.
+        </li>
+      </ul>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        When this policy changes, the new version is on this page, with a new date at
+        the top.
+      </p>
+    </LegalPage>
+  );
+}

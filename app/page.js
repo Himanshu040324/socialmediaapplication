@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import LegalLinks from "@/components/legal/LegalLinks";
 import {
   Users,
   TrendingUp,
@@ -532,6 +533,8 @@ export default async function LandingPage() {
           <p className="text-xs" style={{ color: "var(--mv-dim)" }}>
             Social Media Application · Built with Next.js & Supabase
           </p>
+
+          <LegalLinks className="mt-3 justify-center" />
         </footer>
       </div>
     </div>

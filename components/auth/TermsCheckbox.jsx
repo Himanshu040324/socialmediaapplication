@@ -1,5 +1,15 @@
 import Link from "next/link";
 
+// Opens in a new tab, so that people keep what they already typed in the form.
+function NewTabLink({ href, children }) {
+  return (
+    <Link href={href} target="_blank" rel="noopener" className="terms-link">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </Link>
+  );
+}
+
 export default function TermsCheckbox() {
   return (
     <>
@@ -7,9 +17,9 @@ export default function TermsCheckbox() {
         <input type="checkbox" name="terms" className="terms-checkbox" required />
         <span className="terms-text">
           I agree to the{" "}
-          <Link href="/terms" className="terms-link">Terms of Service</Link>
+          <NewTabLink href="/terms">Terms of Service</NewTabLink>
           {" "}and{" "}
-          <Link href="/privacy" className="terms-link">Privacy Policy</Link>
+          <NewTabLink href="/privacy">Privacy Policy</NewTabLink>
         </span>
       </label>
       <style>{`

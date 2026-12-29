@@ -62,6 +62,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 
+// Visitors who aren't signed in can open these, and everything under /login and
+// /signup. All other pages send them to the login page.
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/auth/callback",
+  "/forgot-password",
+  "/reset-password",
+  "/terms",
+  "/privacy",
+]);
+
 // ✅ change 'middleware' → 'proxy'
 export async function proxy(request) {
   let supabaseResponse = NextResponse.next({
@@ -95,10 +106,7 @@ export async function proxy(request) {
 
   if (
     !user &&
-    request.nextUrl.pathname !== "/" &&
-    request.nextUrl.pathname !== "/auth/callback" &&
-    request.nextUrl.pathname !== "/forgot-password" &&
-    request.nextUrl.pathname !== "/reset-password" &&
+    !PUBLIC_PATHS.has(request.nextUrl.pathname) &&
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/signup")
   ) {
