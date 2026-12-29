@@ -9,7 +9,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Don't assume, check
 - Never guess table names, column names, env variables, props or API behavior. Find them in the code, the schema or the docs first.
 - If the code disagrees with itself or the answer isn't in the repo, ask the user. Don't pick one silently.
-- The original tables and their RLS policies are not in this repo (the first migration file is empty). Later changes, such as the rules for bans, votes and profiles, are in `supabase/migrations/`. Confirm anything that is not in there with the user before relying on it.
+- The whole database structure is in `supabase/migrations/`. Later files change or remove things from earlier ones, so read all of them that mention a table. `npm run db:check` lists every difference from the live database. Settings made in the Supabase dashboard (sign-in providers, emails, addresses) are not in this repo: confirm them with the user before relying on them.
 - Handle missing data and errors. Check `error` on every Supabase call and don't show success when it failed.
 - Say what you verified and what you didn't. Never claim something works without checking it.
 
@@ -18,6 +18,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - `actions/`: server actions, one file per feature (`postActions.js`, `flairActions.js`).
 - `components/`: UI components. Group new ones by feature (`components/posts/`, `components/admin/`). `components/ui/` is for shadcn components.
 - `lib/`: shared helpers with no UI. `utils/supabase/`: Supabase clients only.
+- `supabase/local/`: builds the database from the migrations without Docker, for checks and tests.
 - Use JavaScript, with `.jsx` for files that contain JSX.
 - Put new files in the right folder, but don't move existing files unless asked.
 
