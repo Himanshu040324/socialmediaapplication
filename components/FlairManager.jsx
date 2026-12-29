@@ -87,13 +87,14 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
         display:        'flex',
         alignItems:     'center',
         justifyContent: 'space-between',
+        gap:            '8px',
         padding:        '8px 10px',
         borderRadius:   '10px',
         background:     'var(--mv-surface-2)',
         border:         '1px solid var(--mv-border)',
       }}>
         <FlairBadge name={flair.name} color={flair.color} />
-        <div style={{ display: 'flex', gap: '4px' }}>
+        <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -143,7 +144,7 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
       flexDirection: 'column',
       gap:          '8px',
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
         {/* Live preview */}
         <FlairBadge name={name || 'Preview'} color={color} />
         <input
@@ -154,7 +155,7 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
           placeholder="Flair name"
           autoFocus
           style={{
-            flex: 1, background: 'var(--mv-surface)', border: '1px solid var(--mv-border)',
+            flex: '1 1 120px', minWidth: 0, background: 'var(--mv-surface)', border: '1px solid var(--mv-border)',
             borderRadius: '8px', padding: '4px 10px', fontSize: '12px',
             color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
           }}
@@ -254,7 +255,7 @@ export default function FlairManager({ communityId, initialFlairs }) {
         Add Flair
       </p>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
         <FlairBadge name={newName || 'Preview'} color={newColor} />
         <input
           type="text"
@@ -264,7 +265,7 @@ export default function FlairManager({ communityId, initialFlairs }) {
           placeholder="Flair name…"
           onKeyDown={e => e.key === 'Enter' && handleAdd()}
           style={{
-            flex: 1, background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
+            flex: '1 1 120px', minWidth: 0, background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
             borderRadius: '8px', padding: '5px 10px', fontSize: '12px',
             color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
           }}

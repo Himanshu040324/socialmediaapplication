@@ -38,7 +38,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
           readOnly={readOnly}
         />
 
-        <div className="flex-1 p-6 min-w-0">
+        <div className="flex-1 p-4 md:p-6 min-w-0">
           {/* Meta */}
           <div className="flex items-center gap-2 flex-wrap mb-3">
             <Link
@@ -79,7 +79,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
               {post.title}
             </h1>
             {post.flair && (
-              <div className="mt-1 shrink-0">
+              <div className="mt-1 min-w-0">
                 <FlairBadge name={post.flair.name} color={post.flair.color} />
               </div>
             )}
@@ -94,7 +94,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
       </div>
 
       {/* Footer */}
-      <div className="px-6 py-3 border-t border-mv-border flex items-center gap-4">
+      <div className="px-4 md:px-6 py-3 border-t border-mv-border flex items-center gap-4">
         <span className="flex items-center gap-1.5 text-xs text-mv-dim">
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
             <path

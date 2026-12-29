@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import MobileMenu from "@/components/navigation/MobileMenu";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 import { CHOOSE_USERNAME_PATH } from "@/lib/homePath";
 
@@ -23,28 +24,26 @@ export default async function MainLayout({ children }) {
 
   const isAdmin = profile?.role === "admin";
 
+  const sidebar = (
+    <Sidebar
+      userId={user.id}
+      userName={userName}
+      avatarUrl={avatarUrl}
+      isAdmin={isAdmin}
+    />
+  );
+
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Navbar userId={user.id} />
+      <Navbar userId={user.id} menu={<MobileMenu>{sidebar}</MobileMenu>} />
 
       <div style={{ display: "flex", flex: 1 }}>
-        <Sidebar
-          userId={user.id}
-          userName={userName}
-          avatarUrl={avatarUrl}
-          isAdmin={isAdmin}
-        />
+        <aside className="hidden md:block w-55 shrink-0 sticky top-14 h-[calc(100dvh-3.5rem)] bg-mv-bg border-r-[0.5px] border-mv-border">
+          {sidebar}
+        </aside>
 
-        <main
-          style={{
-            flex: 1,
-            minWidth: 0,
-            padding: "24px",
-            backgroundColor: "var(--mv-bg)",
-          }}
-        >
-          {children}
-        </main>
+        {/* The pages have their own margin, which is enough on small screens. */}
+        <main className="flex-1 min-w-0 md:p-6 bg-mv-bg">{children}</main>
       </div>
     </div>
   );

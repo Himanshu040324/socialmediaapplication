@@ -137,6 +137,12 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Long names, links and words go on to the next line instead of off the screen. */
+    overflow-wrap: anywhere;
+  }
+  /* Short labels stay in one piece, and wide tables scroll inside their own box. */
+  button, table {
+    overflow-wrap: normal;
   }
   html {
     @apply font-sans;
@@ -159,6 +165,14 @@
   --color-mv-muted: var(--mv-muted);
 }
 
+
+/* An iPhone zooms in on a text field with smaller letters, and then the page no longer
+   fits the screen. */
+@media (width < 48rem) and (pointer: coarse) {
+  input, textarea, select, .tiptap-editor {
+    font-size: 16px !important;
+  }
+}
 
 /* ─────────────────────────────────────────────
    Tiptap Rich Text Editor Styles

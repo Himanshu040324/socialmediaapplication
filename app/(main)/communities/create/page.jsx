@@ -418,6 +418,7 @@ export default function CreateCommunityPage() {
         .btn-inner {
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
         }
         .spinner {

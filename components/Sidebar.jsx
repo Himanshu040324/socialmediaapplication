@@ -99,6 +99,7 @@ function UserAvatar({ avatarUrl, userName, size = 36 }) {
   );
 }
 
+// Fills the box it is put in: the column next to the page, or the menu on small screens.
 export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
   const pathname = usePathname();
 
@@ -108,16 +109,10 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
   };
 
   return (
-    <aside
+    <div
       style={{
-        width: "220px",
-        flexShrink: 0,
-        position: "sticky",
-        top: "56px",
-        height: "calc(100vh - 56px)",
+        height: "100%",
         overflowY: "auto",
-        borderRight: "0.5px solid var(--mv-border)",
-        backgroundColor: "var(--mv-bg)",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -357,6 +352,6 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
 
         <LegalLinks className="px-2.5 pt-2 font-[family-name:Syne,sans-serif]" />
       </div>
-    </aside>
+    </div>
   );
 }

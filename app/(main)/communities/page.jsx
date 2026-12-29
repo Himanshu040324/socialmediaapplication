@@ -331,6 +331,7 @@ export default async function CommunitiesPage() {
 
         /* Responsive */
         @media (max-width: 600px) {
+          .communities-root { padding: 32px 16px; }
           .page-header {
             flex-direction: column;
             align-items: flex-start;
