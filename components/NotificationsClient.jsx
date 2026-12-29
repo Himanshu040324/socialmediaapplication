@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { NotificationRow } from "@/components/NotificationBell";
+import { NOTIFICATION_COLUMNS, toNotification } from "@/lib/notifications";
 
 const PAGE_SIZE = 30;
 
@@ -38,22 +39,13 @@ export default function NotificationsClient({ userId, initialNotifications }) {
 
     const { data } = await supabase
       .from("notifications")
-      .select(
-        `
-        id, type, is_read, created_at, post_id, comment_id,
-        profiles:public_profiles!notifications_actor_id_fkey(username),
-        posts(title)
-      `,
-      )
+      .select(NOTIFICATION_COLUMNS)
       .eq("user_id", userId)
       .lt("created_at", oldest)
       .order("created_at", { ascending: false })
       .limit(PAGE_SIZE);
 
-    const more = (data ?? []).map((n) => ({
-      ...n,
-      post_title: n.posts?.title ?? null,
-    }));
+    const more = (data ?? []).map(toNotification);
     setNotifications((prev) => [...prev, ...more]);
     setHasMore(more.length === PAGE_SIZE);
     setLoading(false);
@@ -93,21 +85,12 @@ export default function NotificationsClient({ userId, initialNotifications }) {
           // Fetch full row with joins
           const { data } = await supabase
             .from("notifications")
-            .select(
-              `
-              id, type, is_read, created_at, post_id, comment_id,
-              profiles:public_profiles!notifications_actor_id_fkey(username),
-              posts(title)
-            `,
-            )
+            .select(NOTIFICATION_COLUMNS)
             .eq("id", payload.new.id)
             .single();
 
           if (data) {
-            setNotifications((prev) => [
-              { ...data, post_title: data.posts?.title ?? null },
-              ...prev,
-            ]);
+            setNotifications((prev) => [toNotification(data), ...prev]);
           }
         },
       )
