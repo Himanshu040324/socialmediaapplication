@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 import EditProfileModal from "@/components/EditProfileModal";
 import PostCard from "@/components/posts/PostCard";
 import PostList from "@/components/posts/PostList";
 import { usePostFeed } from "@/lib/usePostFeed";
+
+// For the buttons on the banner.
+const BANNER_BUTTON =
+  "flex items-center gap-1.5 text-xs font-semibold bg-black/40 hover:bg-black/60 text-white border border-white/20 px-3 py-1.5 rounded-xl backdrop-blur-sm transition-colors";
 
 function joinedDate(dateStr) {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -63,22 +69,25 @@ export default function ProfilePage({
             />
           )}
 
-          {/* Edit button — top right of banner */}
+          {/* Buttons for the owner — top right of banner */}
           {isOwner && (
-            <button
-              onClick={() => setEditOpen(true)}
-              className="absolute top-3 right-3 flex items-center gap-1.5 text-xs font-semibold bg-black/40 hover:bg-black/60 text-white border border-white/20 px-3 py-1.5 rounded-xl backdrop-blur-sm transition-colors"
-            >
-              <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                <path
-                  d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Edit profile
-            </button>
+            <div className="absolute top-3 right-3 flex gap-2">
+              <button onClick={() => setEditOpen(true)} className={BANNER_BUTTON}>
+                <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+                  <path
+                    d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Edit profile
+              </button>
+              <Link href="/settings" className={BANNER_BUTTON}>
+                <Settings size={11} aria-hidden="true" />
+                Settings
+              </Link>
+            </div>
           )}
         </div>
 

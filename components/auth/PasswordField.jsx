@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 // A password input with a button to show what was typed. `mark` is the drawing on
-// the lock, `children` go below the input, and extra props go to the input. Use it
-// inside AuthCard, which has the field styles.
+// the lock, `children` go below the input, and extra props go to the input. It needs
+// the styles from FieldStyles, which AuthCard has built in.
 export default function PasswordField({ name, label, mark, children, ...inputProps }) {
   const [isVisible, setIsVisible] = useState(false);
 

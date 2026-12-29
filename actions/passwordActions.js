@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { checkCurrentPassword } from "@/lib/currentPassword";
 import { getHomePath } from "@/lib/homePath";
 import {
   INVALID_LINK_PATH,
@@ -10,7 +12,11 @@ import {
   openResetLink,
   startResendWait,
 } from "@/lib/passwordReset";
-import { parseEmailForm, parseNewPasswordForm } from "@/lib/validation";
+import {
+  parseChangePasswordForm,
+  parseEmailForm,
+  parseNewPasswordForm,
+} from "@/lib/validation";
 import { createClient } from "@/utils/supabase/server";
 
 // Supabase's own message for these says what is wrong with the password.
@@ -39,11 +45,10 @@ function getSafeEmailError(error) {
   return null;
 }
 
-// `waitSeconds` is how long until this browser can ask again.
-export async function requestPasswordResetAction(formData) {
-  const { email, error: formError } = parseEmailForm(formData);
-  if (formError) return { error: formError, waitSeconds: 0 };
-
+// Emails a link to choose a password. `getMessage` turns Supabase's error into the
+// message to show, or null to keep it to ourselves. `waitSeconds` is how long until this
+// browser can ask again.
+async function sendPasswordLink(email, getMessage) {
   const waitSeconds = await getResendWait();
   if (waitSeconds > 0) {
     return {
@@ -60,12 +65,64 @@ export async function requestPasswordResetAction(formData) {
   });
 
   if (error) {
-    console.error("Could not send the reset email:", error.message);
+    console.error("Could not send the password link:", error.message);
 
-    const safeError = getSafeEmailError(error);
-    if (safeError) return { error: safeError, waitSeconds: 0 };
+    const message = getMessage(error);
+    if (message) return { error: message, waitSeconds: 0 };
   }
   return { error: null, waitSeconds: await startResendWait() };
+}
+
+// Saves the password of the account that is signed in. Supabase also signs that account
+// out on every other device. Returns the user, or the message to show.
+async function savePassword(supabase, passwords) {
+  const { data, error } = await supabase.auth.updateUser(passwords);
+  if (!error) return { user: data.user, error: null };
+
+  console.error("Could not save the new password:", error.message);
+  return {
+    error: REFUSED_PASSWORD_CODES.has(error.code)
+      ? error.message
+      : "Could not save your password. Please try again.",
+  };
+}
+
+export async function requestPasswordResetAction(formData) {
+  const { email, error } = parseEmailForm(formData);
+  if (error) return { error, waitSeconds: 0 };
+
+  return sendPasswordLink(email, getSafeEmailError);
+}
+
+// For accounts without a password. The link goes to the account's own address, so someone
+// at an open computer can't add a password that only they know.
+export async function requestFirstPasswordAction() {
+  const user = await requireUser();
+
+  return sendPasswordLink(
+    user.email,
+    (error) =>
+      getSafeEmailError(error) ??
+      "Could not send the link. Please wait a minute and try again.",
+  );
+}
+
+export async function changePasswordAction(formData) {
+  const user = await requireUser();
+
+  const { currentPassword, password, error: formError } = parseChangePasswordForm(formData);
+  if (formError) return { error: formError };
+
+  const supabase = await createClient();
+  const currentError = await checkCurrentPassword(supabase, user, currentPassword);
+  if (currentError) return { error: currentError };
+
+  // Supabase checks the current password as well when its own setting for that is on.
+  const { error } = await savePassword(supabase, {
+    password,
+    current_password: currentPassword,
+  });
+  return { error };
 }
 
 export async function resetPasswordAction(tokenHash, formData) {
@@ -81,17 +138,9 @@ export async function resetPasswordAction(tokenHash, formData) {
     return { error: "Could not check your reset link. Please try again." };
   }
 
-  // Supabase also signs the account out on every other device.
-  const { data, error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    console.error("Could not save the new password:", error.message);
-    return {
-      error: REFUSED_PASSWORD_CODES.has(error.code)
-        ? error.message
-        : "Could not save your password. Please try again.",
-    };
-  }
+  const { user, error } = await savePassword(supabase, { password });
+  if (error) return { error };
 
   await closeResetLink();
-  redirect(await getHomePath(supabase, data.user.id));
+  redirect(await getHomePath(supabase, user.id));
 }
