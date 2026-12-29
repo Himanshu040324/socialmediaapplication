@@ -5,6 +5,7 @@ import VoteButtons        from "@/components/VoteButtons";
 import CommentSection     from "@/components/CommentSection";
 import FlairBadge         from "@/components/FlairBadge";
 import { requireUser } from "@/lib/auth";
+import { sanitizePostHtml } from "@/lib/sanitizeHtml";
 
 export default async function PostPage({ params }) {
   const { id } = await params;
@@ -135,7 +136,7 @@ const userVote = post.votes?.find((v) => v.user_id === user.id)?.value ?? 0;
 
             {/* Body */}
             {post.type === "text" && post.body && (
-              <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: post.body }} />
+              <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(post.body) }} />
             )}
 
             {/* Image */}
