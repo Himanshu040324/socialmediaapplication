@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useTransition } from 'react'
 import { removePost, pinPost, removeComment, banUser } from '@/actions/moderationActions'
+import BanReasonForm from '@/components/bans/BanReasonForm'
 
 // ─── Tiny inline components ───────────────────────────────────────────────────
 
@@ -36,7 +37,6 @@ function ShieldIcon() {
 //   isRemoved       boolean
 //   onRemoved(id, removed)   called optimistically
 //   onPinToggled(id, pinned) called optimistically (posts only)
-//   onBanned()               called after ban
 // ─────────────────────────────────────────────────────────────────────────────
 export default function ModMenu({
   type,
@@ -49,12 +49,9 @@ export default function ModMenu({
   isRemoved    = false,
   onRemoved,
   onPinToggled,
-  onBanned,
 }) {
   const [open,      setOpen]      = useState(false)
   const [view,      setView]      = useState('menu')   // 'menu' | 'confirmRemove' | 'ban'
-  const [banReason, setBanReason] = useState('')
-  const [banError,  setBanError]  = useState('')
   const [isPending, startTransition] = useTransition()
 
   const menuRef = useRef(null)
@@ -74,8 +71,6 @@ export default function ModMenu({
   function closeMenu() {
     setOpen(false)
     setView('menu')
-    setBanReason('')
-    setBanError('')
   }
 
   // ── Remove / restore ────────────────────────────────────────────────────────
@@ -106,18 +101,10 @@ export default function ModMenu({
   }
 
   // ── Ban ─────────────────────────────────────────────────────────────────────
-  function handleBan(e) {
-    e.preventDefault()
-    setBanError('')
-    startTransition(async () => {
-      const result = await banUser(targetAuthorId, communityId, banReason)
-      if (result.error) {
-        setBanError(result.error)
-      } else {
-        onBanned?.(targetAuthorId)
-        closeMenu()
-      }
-    })
+  async function handleBan(reason) {
+    const result = await banUser(targetAuthorId, communityId, reason)
+    if (!result.error) closeMenu()
+    return result
   }
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -221,37 +208,13 @@ export default function ModMenu({
 
           {/* ── Ban view ───────────────────────────────────────────────── */}
           {view === 'ban' && (
-            <form onSubmit={handleBan} className="p-3 flex flex-col gap-2.5">
-              <p className="text-xs text-mv-muted">
-                Ban <span className="font-semibold text-mv-text">u/{targetAuthorName ?? 'user'}</span> from this community?
-              </p>
-              <textarea
-                value={banReason}
-                onChange={e => setBanReason(e.target.value)}
-                placeholder="Reason (optional)"
-                rows={2}
-                className="w-full bg-mv-surface-2 border border-mv-border rounded-lg px-2.5 py-2 text-xs text-mv-text placeholder-mv-dim outline-none focus:border-mv-primary transition-colors resize-none font-sans"
-              />
-              {banError && (
-                <p className="text-xs text-red-400">{banError}</p>
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="flex-1 h-7 text-xs font-semibold rounded-lg bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30 transition-colors disabled:opacity-40"
-                >
-                  {isPending ? '…' : 'Ban User'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('menu')}
-                  className="flex-1 h-7 text-xs font-medium rounded-lg text-mv-dim hover:text-mv-muted border border-mv-border hover:bg-mv-surface-2 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+            <BanReasonForm
+              submitLabel="Ban User"
+              onSubmit={handleBan}
+              onCancel={() => setView('menu')}
+            >
+              Ban <span className="font-semibold text-mv-text">u/{targetAuthorName ?? 'user'}</span> from this community?
+            </BanReasonForm>
           )}
 
         </div>

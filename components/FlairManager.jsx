@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import FlairBadge   from '@/components/FlairBadge'
+import ManagerPanel from '@/components/ManagerPanel'
 import { createFlair, updateFlair, deleteFlair } from '@/actions/flairActions'
 
 // ─── Preset color swatches matching the MV design system ─────────────────────
@@ -187,7 +188,6 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
 
 // ─── Main FlairManager ────────────────────────────────────────────────────────
 export default function FlairManager({ communityId, initialFlairs }) {
-  const [open,    setOpen]    = useState(false)
   const [flairs,  setFlairs]  = useState(initialFlairs)
   const [newName, setNewName] = useState('')
   const [newColor,setNewColor]= useState(PRESET_COLORS[0].hex)
@@ -215,126 +215,80 @@ export default function FlairManager({ communityId, initialFlairs }) {
   }
 
   return (
-    <div style={{ marginTop: '16px' }}>
-      {/* Toggle button */}
-      <button
-        type="button"
-        onClick={() => setOpen(p => !p)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '6px',
-          padding: '6px 12px', borderRadius: '9px',
-          border: '1px solid var(--mv-border)', background: 'transparent',
-          color: 'var(--mv-dim)', cursor: 'pointer', fontFamily: 'Syne, sans-serif',
-          fontSize: '12px', fontWeight: 600, transition: 'all 0.15s ease',
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'var(--mv-primary)'
-          e.currentTarget.style.color = 'var(--mv-primary)'
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'var(--mv-border)'
-          e.currentTarget.style.color = 'var(--mv-dim)'
-        }}
-      >
+    <ManagerPanel
+      label={`Manage Flairs (${flairs.length})`}
+      title="Community Flairs"
+      icon={
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
           <path d="M2 4h1.5L5 2h4l1.5 2H12a1 1 0 011 1v7a1 1 0 01-1 1H2a1 1 0 01-1-1V5a1 1 0 011-1z"
             stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
           <circle cx="7" cy="8" r="2" stroke="currentColor" strokeWidth="1.2"/>
         </svg>
-        Manage Flairs ({flairs.length})
-        <svg
-          width="10" height="10" viewBox="0 0 10 10" fill="none"
-          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s' }}
-        >
-          <path d="M2 3l3 4 3-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
-
-      {/* Panel */}
-      {open && (
-        <div style={{
-          marginTop: '10px',
-          padding: '14px',
-          background: 'var(--mv-surface)',
-          border: '1px solid var(--mv-border)',
-          borderRadius: '14px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-        }}>
-          <p style={{
-            fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em',
-            textTransform: 'uppercase', color: 'var(--mv-dim)',
-            fontFamily: 'Syne, sans-serif', marginBottom: '2px',
-          }}>
-            Community Flairs
-          </p>
-
-          {/* Existing flairs */}
-          {flairs.length === 0 && (
-            <p style={{ fontSize: '12px', color: 'var(--mv-dim)', fontFamily: 'Syne, sans-serif' }}>
-              No flairs yet. Add one below.
-            </p>
-          )}
-          {flairs.map(flair => (
-            <FlairRow
-              key={flair.id}
-              flair={flair}
-              communityId={communityId}
-              onUpdated={handleUpdated}
-              onDeleted={handleDeleted}
-            />
-          ))}
-
-          {/* Divider */}
-          <div style={{ height: '1px', background: 'var(--mv-border)', margin: '4px 0' }} />
-
-          {/* Add new flair */}
-          <p style={{
-            fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em',
-            textTransform: 'uppercase', color: 'var(--mv-dim)',
-            fontFamily: 'Syne, sans-serif', marginBottom: '2px',
-          }}>
-            Add Flair
-          </p>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <FlairBadge name={newName || 'Preview'} color={newColor} />
-            <input
-              type="text"
-              value={newName}
-              onChange={e => { setNewName(e.target.value); setAddError('') }}
-              maxLength={32}
-              placeholder="Flair name…"
-              onKeyDown={e => e.key === 'Enter' && handleAdd()}
-              style={{
-                flex: 1, background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
-                borderRadius: '8px', padding: '5px 10px', fontSize: '12px',
-                color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
-              }}
-            />
-          </div>
-
-          <ColorSwatches selected={newColor} onSelect={setNewColor} />
-
-          {addError && <p style={{ fontSize: '11px', color: '#f87171' }}>{addError}</p>}
-
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={isPending || !newName.trim()}
-            style={{
-              height: '32px', borderRadius: '9px', fontSize: '12px',
-              fontWeight: 600, fontFamily: 'Syne, sans-serif', cursor: 'pointer',
-              background: 'var(--mv-primary)', color: '#fff', border: 'none',
-              opacity: (isPending || !newName.trim()) ? 0.45 : 1,
-              transition: 'opacity 0.15s',
-            }}
-          >
-            {isPending ? 'Adding…' : '+ Add Flair'}
-          </button>
-        </div>
+      }
+    >
+      {/* Existing flairs */}
+      {flairs.length === 0 && (
+        <p style={{ fontSize: '12px', color: 'var(--mv-dim)', fontFamily: 'Syne, sans-serif' }}>
+          No flairs yet. Add one below.
+        </p>
       )}
-    </div>
+      {flairs.map(flair => (
+        <FlairRow
+          key={flair.id}
+          flair={flair}
+          communityId={communityId}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
+      ))}
+
+      {/* Divider */}
+      <div style={{ height: '1px', background: 'var(--mv-border)', margin: '4px 0' }} />
+
+      {/* Add new flair */}
+      <p style={{
+        fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em',
+        textTransform: 'uppercase', color: 'var(--mv-dim)',
+        fontFamily: 'Syne, sans-serif', marginBottom: '2px',
+      }}>
+        Add Flair
+      </p>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <FlairBadge name={newName || 'Preview'} color={newColor} />
+        <input
+          type="text"
+          value={newName}
+          onChange={e => { setNewName(e.target.value); setAddError('') }}
+          maxLength={32}
+          placeholder="Flair name…"
+          onKeyDown={e => e.key === 'Enter' && handleAdd()}
+          style={{
+            flex: 1, background: 'var(--mv-surface-2)', border: '1px solid var(--mv-border)',
+            borderRadius: '8px', padding: '5px 10px', fontSize: '12px',
+            color: 'var(--mv-text)', outline: 'none', fontFamily: 'Syne, sans-serif',
+          }}
+        />
+      </div>
+
+      <ColorSwatches selected={newColor} onSelect={setNewColor} />
+
+      {addError && <p style={{ fontSize: '11px', color: '#f87171' }}>{addError}</p>}
+
+      <button
+        type="button"
+        onClick={handleAdd}
+        disabled={isPending || !newName.trim()}
+        style={{
+          height: '32px', borderRadius: '9px', fontSize: '12px',
+          fontWeight: 600, fontFamily: 'Syne, sans-serif', cursor: 'pointer',
+          background: 'var(--mv-primary)', color: '#fff', border: 'none',
+          opacity: (isPending || !newName.trim()) ? 0.45 : 1,
+          transition: 'opacity 0.15s',
+        }}
+      >
+        {isPending ? 'Adding…' : '+ Add Flair'}
+      </button>
+    </ManagerPanel>
   )
 }

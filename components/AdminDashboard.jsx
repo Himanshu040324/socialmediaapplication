@@ -9,6 +9,8 @@ import {
   adminUnbanUser,
   adminDeleteCommunity,
 } from '@/actions/adminActions'
+import BanReasonForm from '@/components/bans/BanReasonForm'
+import ErrorToast from '@/components/ErrorToast'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function timeAgo(dateStr) {
@@ -136,31 +138,109 @@ function Td({ children, right, muted }) {
   )
 }
 
+// ─── One user, with the ban form below it when it's open ──────────────────────
+function UserRow({ user, canBan, onUpdated }) {
+  const [banning, setBanning] = useState(false)
+  const [error, setError]     = useState('')
+  const [isPending, startTransition] = useTransition()
+
+  async function handleBan(reason) {
+    const result = await adminBanUser(user.id, reason)
+    if (!result.error) {
+      onUpdated(user.id, { is_banned: true, ban_reason: reason.trim() || null })
+      setBanning(false)
+    }
+    return result
+  }
+
+  function handleUnban() {
+    setError('')
+    startTransition(async () => {
+      const result = await adminUnbanUser(user.id)
+      if (result.error) setError(result.error)
+      else onUpdated(user.id, { is_banned: false, ban_reason: null })
+    })
+  }
+
+  return (
+    <>
+      <tr style={{ background: user.is_banned ? 'rgba(248,113,113,0.04)' : 'var(--mv-surface)' }}>
+        <Td>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{
+              width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
+              background: 'linear-gradient(135deg, var(--mv-primary), var(--mv-pink))',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '12px', fontWeight: 700, color: '#fff',
+            }}>
+              {user.username?.[0]?.toUpperCase()}
+            </div>
+            <div>
+              <p style={{ margin: 0, fontWeight: 600, color: 'var(--mv-text)', fontSize: '12px' }}>
+                {user.username ? `u/${user.username}` : 'No username yet'}
+              </p>
+              {user.role === 'admin' && (
+                <span style={{ fontSize: '10px', color: 'var(--mv-primary)', fontWeight: 600 }}>Admin</span>
+              )}
+            </div>
+          </div>
+        </Td>
+        <Td muted>{formatDate(user.created_at)}</Td>
+        <Td right>{user.postCount ?? 0}</Td>
+        <Td right>
+          <span style={{
+            fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '6px',
+            background: user.is_banned ? 'rgba(248,113,113,0.12)' : 'rgba(74,222,128,0.1)',
+            color: user.is_banned ? '#f87171' : '#4ade80',
+            border: `1px solid ${user.is_banned ? '#f8717140' : '#4ade8040'}`,
+          }}>
+            {user.is_banned ? 'Banned' : 'Active'}
+          </span>
+          {user.ban_reason && (
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--mv-dim)' }}>{user.ban_reason}</p>
+          )}
+        </Td>
+        <Td right>
+          {canBan && (
+            <ActionBtn
+              onClick={() => user.is_banned ? handleUnban() : setBanning(true)}
+              disabled={isPending}
+              color={user.is_banned ? '#4ade80' : '#f87171'}
+            >
+              {isPending ? '…' : user.is_banned ? 'Unban' : 'Ban'}
+            </ActionBtn>
+          )}
+          <ErrorToast message={error} onDismiss={() => setError('')} />
+        </Td>
+      </tr>
+      {banning && (
+        <tr>
+          <td colSpan={5} style={{ borderBottom: '1px solid var(--mv-border)' }}>
+            <BanReasonForm
+              submitLabel="Ban User"
+              onSubmit={handleBan}
+              onCancel={() => setBanning(false)}
+            >
+              Ban <span className="font-semibold text-mv-text">{user.username ? `u/${user.username}` : 'this user'}</span> from the whole site? They will see the reason.
+            </BanReasonForm>
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
 // ─── Users tab ────────────────────────────────────────────────────────────────
 function UsersTab({ users: initialUsers, currentUserId }) {
-  const [users, setUsers]        = useState(initialUsers)
-  const [search, setSearch]      = useState('')
-  const [isPending, startTransition] = useTransition()
-  const [loadingId, setLoadingId] = useState(null)
+  const [users, setUsers]   = useState(initialUsers)
+  const [search, setSearch] = useState('')
 
   const filtered = users.filter(u =>
     (u.username ?? '').toLowerCase().includes(search.toLowerCase())
   )
 
-  function toggleBan(user) {
-    setLoadingId(user.id)
-    startTransition(async () => {
-      const result = user.is_banned
-        ? await adminUnbanUser(user.id)
-        : await adminBanUser(user.id)
-
-      if (!result.error) {
-        setUsers(prev => prev.map(u =>
-          u.id === user.id ? { ...u, is_banned: !u.is_banned } : u
-        ))
-      }
-      setLoadingId(null)
-    })
+  function handleUpdated(id, changes) {
+    setUsers(prev => prev.map(u => u.id === id ? { ...u, ...changes } : u))
   }
 
   return (
@@ -189,51 +269,12 @@ function UsersTab({ users: initialUsers, currentUserId }) {
         </thead>
         <tbody>
           {filtered.map(user => (
-            <tr key={user.id} style={{ background: user.is_banned ? 'rgba(248,113,113,0.04)' : 'var(--mv-surface)' }}>
-              <Td>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div style={{
-                    width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
-                    background: 'linear-gradient(135deg, var(--mv-primary), var(--mv-pink))',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '12px', fontWeight: 700, color: '#fff',
-                  }}>
-                    {user.username?.[0]?.toUpperCase()}
-                  </div>
-                  <div>
-                    <p style={{ margin: 0, fontWeight: 600, color: 'var(--mv-text)', fontSize: '12px' }}>
-                      {user.username ? `u/${user.username}` : 'No username yet'}
-                    </p>
-                    {user.role === 'admin' && (
-                      <span style={{ fontSize: '10px', color: 'var(--mv-primary)', fontWeight: 600 }}>Admin</span>
-                    )}
-                  </div>
-                </div>
-              </Td>
-              <Td muted>{formatDate(user.created_at)}</Td>
-              <Td right>{user.postCount ?? 0}</Td>
-              <Td right>
-                <span style={{
-                  fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '6px',
-                  background: user.is_banned ? 'rgba(248,113,113,0.12)' : 'rgba(74,222,128,0.1)',
-                  color: user.is_banned ? '#f87171' : '#4ade80',
-                  border: `1px solid ${user.is_banned ? '#f8717140' : '#4ade8040'}`,
-                }}>
-                  {user.is_banned ? 'Banned' : 'Active'}
-                </span>
-              </Td>
-              <Td right>
-                {user.id !== currentUserId && user.role !== 'admin' && (
-                  <ActionBtn
-                    onClick={() => toggleBan(user)}
-                    disabled={isPending && loadingId === user.id}
-                    color={user.is_banned ? '#4ade80' : '#f87171'}
-                  >
-                    {loadingId === user.id ? '…' : user.is_banned ? 'Unban' : 'Ban'}
-                  </ActionBtn>
-                )}
-              </Td>
-            </tr>
+            <UserRow
+              key={user.id}
+              user={user}
+              canBan={user.id !== currentUserId && user.role !== 'admin'}
+              onUpdated={handleUpdated}
+            />
           ))}
         </tbody>
       </Table>

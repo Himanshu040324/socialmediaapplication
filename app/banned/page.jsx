@@ -15,11 +15,24 @@ export default async function BannedPage() {
   const homePath = await getHomePath(supabase, user.id);
   if (homePath !== BANNED_PATH) redirect(homePath);
 
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("ban_reason")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  // The page still makes sense without the reason.
+  if (error) console.error("Could not load the ban reason:", error.message);
+
   return (
     <AuthCard
       title="Your account is banned"
       subtitle="An admin has banned this account, so you can't use the app with it."
     >
+      {profile?.ban_reason && (
+        <p className="signup-text">Reason: {profile.ban_reason}</p>
+      )}
+
       <form action={logoutAction} className="signup-text">
         Have another account?{" "}
         <button type="submit" className="signup-link">Sign out</button>

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { requireUser } from '@/lib/auth'
+import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
 
 // ─── Guard: verify the calling user is this community's creator ───────────────
@@ -69,12 +70,16 @@ export async function removeComment(commentId, communityId, remove = true) {
 }
 
 // ─── Ban a user from a community ─────────────────────────────────────────────
+// Banning someone again changes the reason. The database also ends their membership.
 export async function banUser(targetUserId, communityId, reason = '') {
   const supabase = await createClient()
   const { user, community } = await assertMod(supabase, communityId)
 
   // Can't ban yourself
   if (targetUserId === user.id) return { error: 'Cannot ban yourself' }
+
+  const { reason: banReason, error: reasonError } = parseBanReason(reason)
+  if (reasonError) return { error: reasonError }
 
   const { error } = await supabase
     .from('community_bans')
@@ -83,19 +88,12 @@ export async function banUser(targetUserId, communityId, reason = '') {
         community_id: communityId,
         user_id:      targetUserId,
         banned_by:    user.id,
-        reason:       reason.trim() || null,
+        reason:       banReason,
       },
       { onConflict: 'community_id,user_id' }
     )
 
   if (error) return { error: error.message }
-
-  // Also remove them from community_members if they were a member
-  await supabase
-    .from('community_members')
-    .delete()
-    .eq('community_id', communityId)
-    .eq('user_id', targetUserId)
 
   revalidatePath(`/c/${community.name}`)
   return { success: true }
@@ -106,13 +104,15 @@ export async function unbanUser(targetUserId, communityId) {
   const supabase = await createClient()
   const { community } = await assertMod(supabase, communityId)
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('community_bans')
     .delete()
     .eq('community_id', communityId)
     .eq('user_id', targetUserId)
+    .select('id')
 
   if (error) return { error: error.message }
+  if (data.length === 0) return { error: 'Nothing was changed. The ban may already be lifted.' }
 
   revalidatePath(`/c/${community.name}`)
   return { success: true }

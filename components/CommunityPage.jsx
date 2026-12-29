@@ -8,6 +8,8 @@ import VoteButtons from "@/components/VoteButtons";
 import ModMenu from "@/components/ModMenu";
 import FlairBadge from "@/components/FlairBadge";
 import FlairManager from "@/components/FlairManager";
+import BanNotice from "@/components/bans/BanNotice";
+import BannedUsersManager from "@/components/bans/BannedUsersManager";
 
 const SORT_TABS = ["Hot", "New", "Top"];
 
@@ -35,11 +37,11 @@ function joinedDate(dateStr) {
 function PostCard({
   post,
   isMod,
+  readOnly,
   communityId,
   communityName,
   onRemoved,
   onPinToggled,
-  onBanned,
 }) {
   const router = useRouter();
 
@@ -99,6 +101,7 @@ function PostCard({
             postId={post.id}
             initialScore={post.score}
             initialVote={post.userVote}
+            readOnly={readOnly}
           />
         </div>
 
@@ -212,7 +215,6 @@ function PostCard({
                   isRemoved={post.is_removed}
                   onRemoved={onRemoved}
                   onPinToggled={onPinToggled}
-                  onBanned={onBanned}
                 />
               </div>
             )}
@@ -243,6 +245,7 @@ function PostSkeleton() {
 }
 
 // ─── Main CommunityPage ───────────────────────────────────────────────────────
+// `ban` is the user's own ban, or null. `bans` is the creator's list of all bans.
 export default function CommunityPage({
   community,
   memberCount: initialMemberCount,
@@ -251,6 +254,8 @@ export default function CommunityPage({
   posts: initialPosts,
   flairs: initialFlairs = [],
   userId,
+  ban = null,
+  bans = [],
 }) {
   const [isMember, setIsMember] = useState(initialIsMember);
   const [memberCount, setMemberCount] = useState(initialMemberCount);
@@ -260,6 +265,7 @@ export default function CommunityPage({
   const [posts, setPosts] = useState(initialPosts);
 
   const isMod = isCreator;
+  const isBanned = ban !== null;
   const supabase = createClient();
   const router = useRouter();
 
@@ -273,9 +279,6 @@ export default function CommunityPage({
     setPosts((prev) =>
       prev.map((p) => (p.id === postId ? { ...p, is_pinned: pinned } : p)),
     );
-  }
-  function handleBanned(bannedUserId) {
-    setPosts((prev) => prev.filter((p) => p.author_id !== bannedUserId));
   }
 
   // ── Sort + filter ─────────────────────────────────────────────────────────
@@ -329,6 +332,10 @@ export default function CommunityPage({
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">
+      {isBanned && (
+        <BanNotice communityName={community.name} reason={ban.reason} />
+      )}
+
       {/* ── Community header ── */}
       <div className="bg-mv-surface border border-mv-border rounded-2xl overflow-hidden mb-6">
         {/* Banner */}
@@ -405,7 +412,7 @@ export default function CommunityPage({
                   Create Post
                 </Link>
               )}
-              {!isCreator && (
+              {!isCreator && !isBanned && (
                 <button
                   onClick={handleJoinLeave}
                   disabled={joining}
@@ -533,12 +540,15 @@ export default function CommunityPage({
             </div>
           </div>
 
-          {/* Flair manager — mods only */}
+          {/* Moderator tools */}
           {isMod && (
-            <FlairManager
-              communityId={community.id}
-              initialFlairs={initialFlairs}
-            />
+            <>
+              <FlairManager
+                communityId={community.id}
+                initialFlairs={initialFlairs}
+              />
+              <BannedUsersManager communityId={community.id} bans={bans} />
+            </>
           )}
         </div>
       </div>
@@ -691,11 +701,11 @@ export default function CommunityPage({
               key={post.id}
               post={post}
               isMod={isMod}
+              readOnly={isBanned}
               communityId={community.id}
               communityName={community.name}
               onRemoved={handleRemoved}
               onPinToggled={handlePinToggled}
-              onBanned={handleBanned}
             />
           ))
         )}

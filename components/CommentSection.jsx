@@ -25,6 +25,7 @@ function countDescendants(commentId, allComments) {
 
 const MAX_DEPTH = 6;
 const INDENT_PX = 20;
+const POST_ERROR = "Failed to post comment. Try again.";
 
 // ─── Single comment node (recursive) ─────────────────────────────────────────
 function Comment({
@@ -35,11 +36,13 @@ function Comment({
   communityId,
   communityName,
   isMod,
+  readOnly,
   depth = 0,
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
+  const [replyError, setReplyError] = useState("");
   const [isPending, startTransition] = useTransition();
   const [isRemoved, setIsRemoved] = useState(comment.is_removed ?? false);
 
@@ -55,6 +58,7 @@ function Comment({
   async function handleReply(e) {
     e.preventDefault();
     if (!replyText.trim()) return;
+    setReplyError("");
 
     startTransition(async () => {
       const { data, error } = await supabase
@@ -68,12 +72,15 @@ function Comment({
         .select(COMMENT_COLUMNS)
         .single();
 
-      if (!error && data) {
-        setLocalReplies((prev) => [...prev, data]);
-        setReplyText("");
-        setReplying(false);
-        setCollapsed(false);
+      if (error) {
+        setReplyError(POST_ERROR);
+        return;
       }
+
+      setLocalReplies((prev) => [...prev, data]);
+      setReplyText("");
+      setReplying(false);
+      setCollapsed(false);
     });
   }
 
@@ -115,6 +122,7 @@ function Comment({
                     communityId={communityId}
                     communityName={communityName}
                     isMod={isMod}
+                    readOnly={readOnly}
                     depth={depth + 1}
                   />
                 ))}
@@ -207,25 +215,30 @@ function Comment({
               initialScore={comment.score}
               initialVote={getUserVote(comment.comment_votes, userId)}
               layout="horizontal"
+              readOnly={readOnly}
             />
 
-            <span className="text-mv-border text-xs select-none">|</span>
+            {!readOnly && (
+              <>
+                <span className="text-mv-border text-xs select-none">|</span>
 
-            <button
-              onClick={() => setReplying((p) => !p)}
-              className={`flex items-center gap-1 text-xs font-medium transition-colors
-                ${replying ? "text-mv-accent" : "text-mv-dim hover:text-mv-accent"}`}
-            >
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                <path
-                  d="M1 1h10v7H6.5L4 11V8H1V1z"
-                  stroke="currentColor"
-                  strokeWidth="1.1"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Reply
-            </button>
+                <button
+                  onClick={() => setReplying((p) => !p)}
+                  className={`flex items-center gap-1 text-xs font-medium transition-colors
+                    ${replying ? "text-mv-accent" : "text-mv-dim hover:text-mv-accent"}`}
+                >
+                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                    <path
+                      d="M1 1h10v7H6.5L4 11V8H1V1z"
+                      stroke="currentColor"
+                      strokeWidth="1.1"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Reply
+                </button>
+              </>
+            )}
 
             {hasReplies && (
               <>
@@ -289,7 +302,6 @@ function Comment({
                   communityName={communityName}
                   isRemoved={isRemoved}
                   onRemoved={handleCommentRemoved}
-                  onBanned={() => {}}
                 />
               </>
             )}
@@ -306,6 +318,7 @@ function Comment({
                 autoFocus
                 className="w-full bg-mv-surface-2 border border-mv-border rounded-xl px-4 py-2.5 text-sm text-mv-text placeholder-mv-dim outline-none font-sans focus:border-mv-primary transition-colors resize-none leading-relaxed"
               />
+              {replyError && <p className="text-xs text-red-400">{replyError}</p>}
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
@@ -341,6 +354,7 @@ function Comment({
                   communityId={communityId}
                   communityName={communityName}
                   isMod={isMod}
+                  readOnly={readOnly}
                   depth={depth + 1}
                 />
               ))}
@@ -376,6 +390,7 @@ function Comment({
 }
 
 // ─── Main CommentSection ──────────────────────────────────────────────────────
+// `readOnly` hides everything a person banned from the community can't use.
 export default function CommentSection({
   postId,
   userId,
@@ -383,6 +398,7 @@ export default function CommentSection({
   communityId,
   communityName,
   isMod = false,
+  readOnly = false,
 }) {
   const [topLevelComments, setTopLevelComments] = useState(() =>
     initialComments.filter((c) => c.parent_comment_id === null),
@@ -413,7 +429,7 @@ export default function CommentSection({
         .single();
 
       if (error) {
-        setError("Failed to post comment. Try again.");
+        setError(POST_ERROR);
         return;
       }
 
@@ -430,35 +446,37 @@ export default function CommentSection({
       </h2>
 
       {/* Add comment form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-mv-surface border border-mv-border rounded-2xl p-4 flex flex-col gap-3"
-      >
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="What are your thoughts?"
-          rows={3}
-          className="w-full bg-mv-surface-2 border border-mv-border rounded-xl px-4 py-3 text-sm text-mv-text placeholder-mv-dim outline-none font-sans focus:border-mv-primary transition-colors resize-none leading-relaxed"
-        />
-        {error && <p className="text-xs text-red-400">{error}</p>}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isPending || !body.trim()}
-            className="h-9 px-5 flex items-center gap-2 bg-mv-primary text-mv-text text-sm font-semibold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
-          >
-            {isPending ? (
-              <>
-                <span className="w-3 h-3 border-2 border-mv-text/30 border-t-mv-text rounded-full animate-spin" />
-                Posting…
-              </>
-            ) : (
-              "Comment"
-            )}
-          </button>
-        </div>
-      </form>
+      {!readOnly && (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-mv-surface border border-mv-border rounded-2xl p-4 flex flex-col gap-3"
+        >
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="What are your thoughts?"
+            rows={3}
+            className="w-full bg-mv-surface-2 border border-mv-border rounded-xl px-4 py-3 text-sm text-mv-text placeholder-mv-dim outline-none font-sans focus:border-mv-primary transition-colors resize-none leading-relaxed"
+          />
+          {error && <p className="text-xs text-red-400">{error}</p>}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isPending || !body.trim()}
+              className="h-9 px-5 flex items-center gap-2 bg-mv-primary text-mv-text text-sm font-semibold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+            >
+              {isPending ? (
+                <>
+                  <span className="w-3 h-3 border-2 border-mv-text/30 border-t-mv-text rounded-full animate-spin" />
+                  Posting…
+                </>
+              ) : (
+                "Comment"
+              )}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Comments list */}
       {topLevelComments.length > 0 ? (
@@ -473,6 +491,7 @@ export default function CommentSection({
               communityId={communityId}
               communityName={communityName}
               isMod={isMod}
+              readOnly={readOnly}
               depth={0}
             />
           ))}

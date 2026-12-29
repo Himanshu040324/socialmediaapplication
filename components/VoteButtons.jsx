@@ -27,12 +27,14 @@ function getScoreColor(userVote) {
 }
 
 // Pass a `commentId` to vote on a comment, or a `postId` to vote on a post.
+// `readOnly` shows the score to people who may not vote.
 export default function VoteButtons({
   postId,
   commentId,
   initialScore,
   initialVote,
   layout = "vertical",
+  readOnly = false,
 }) {
   const target = commentId
     ? { type: "comment", id: commentId }
@@ -52,7 +54,7 @@ export default function VoteButtons({
         direction="up"
         size={styles.arrowSize}
         isActive={userVote === 1}
-        disabled={isPending}
+        disabled={readOnly || isPending}
         onClick={() => vote(1)}
       />
       <span
@@ -64,7 +66,7 @@ export default function VoteButtons({
         direction="down"
         size={styles.arrowSize}
         isActive={userVote === -1}
-        disabled={isPending}
+        disabled={readOnly || isPending}
         onClick={() => vote(-1)}
       />
       <ErrorToast message={error} onDismiss={clearError} />
