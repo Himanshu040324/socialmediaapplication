@@ -63,7 +63,10 @@ export default async function AdminDashboardPage() {
       .limit(100),
 
     // Total comments
-    supabase.from("comments").select("*", { count: "exact", head: true }),
+    supabase
+      .from("comments")
+      .select("*", { count: "exact", head: true })
+      .is("deleted_at", null),
 
     // Total votes
     supabase.from("votes").select("*", { count: "exact", head: true }),

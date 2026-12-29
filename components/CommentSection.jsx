@@ -2,59 +2,55 @@
 
 import { useState, useTransition } from "react";
 import { createClient } from "@/utils/supabase/client";
+import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
 import ModMenu from "@/components/ModMenu";
+import DeleteCommentButton from "@/components/comments/DeleteCommentButton";
+import EditCommentForm from "@/components/comments/EditCommentForm";
 import ReportButton from "@/components/reports/ReportButton";
-import { addComment } from "@/lib/comments";
+import { addComment, countComments } from "@/lib/comments";
 import { getUserVote } from "@/lib/votes";
-
-function timeAgo(dateStr) {
-  const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000);
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
-}
-
-function countDescendants(commentId, allComments) {
-  const direct = allComments.filter((c) => c.parent_comment_id === commentId);
-  return direct.reduce(
-    (total, r) => total + 1 + countDescendants(r.id, allComments),
-    0,
-  );
-}
 
 const MAX_DEPTH = 6;
 const INDENT_PX = 20;
 
+const OWNER_BUTTON =
+  "text-xs font-medium text-mv-dim hover:text-mv-accent transition-colors disabled:pointer-events-none disabled:opacity-40";
+
+function Divider() {
+  return <span className="text-mv-border text-xs select-none">|</span>;
+}
+
+function Replies({ replies, thread, depth }) {
+  return (
+    <div>
+      {replies.map((reply) => (
+        <Comment key={reply.id} comment={reply} thread={thread} depth={depth} />
+      ))}
+    </div>
+  );
+}
+
 // ─── Single comment node (recursive) ─────────────────────────────────────────
-function Comment({
-  comment,
-  allComments,
-  userId,
-  postId,
-  communityId,
-  communityName,
-  isMod,
-  canBan,
-  readOnly,
-  depth = 0,
-}) {
+// `thread` is what every comment of the post shares. CommentSection makes it.
+function Comment({ comment, thread, depth = 0 }) {
+  const { userId, postId, communityId, communityName, isMod, canBan, readOnly } =
+    thread;
+
   const [collapsed, setCollapsed] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replyError, setReplyError] = useState("");
   const [isPending, startTransition] = useTransition();
   const [isRemoved, setIsRemoved] = useState(comment.is_removed ?? false);
 
-  const [localReplies, setLocalReplies] = useState(() =>
-    allComments.filter((c) => c.parent_comment_id === comment.id),
-  );
-
   const supabase = createClient();
 
-  const hasReplies = localReplies.length > 0;
+  const replies = thread.comments.filter((c) => c.parent_comment_id === comment.id);
+  const hasReplies = replies.length > 0;
   const clampedDepth = Math.min(depth, MAX_DEPTH);
+  const isOwn = comment.author_id === userId;
 
   async function handleReply(e) {
     e.preventDefault();
@@ -74,7 +70,7 @@ function Comment({
         return;
       }
 
-      setLocalReplies((prev) => [...prev, reply]);
+      thread.onAdded(reply);
       setReplyText("");
       setReplying(false);
       setCollapsed(false);
@@ -87,8 +83,8 @@ function Comment({
     if (id === comment.id) setIsRemoved(removed);
   }
 
-  // ── Removed placeholder (non-mod view) ─────────────────────────────────────
-  if (isRemoved && !isMod) {
+  // ── Placeholder for a deleted comment, or a removed one (non-mod view) ──────
+  if (comment.deleted_at || (isRemoved && !isMod)) {
     return (
       <div
         style={{ marginLeft: depth > 0 ? `${INDENT_PX}px` : "0" }}
@@ -103,28 +99,12 @@ function Comment({
           <div className="flex-1 min-w-0">
             <div className="bg-mv-surface-2 border border-mv-border rounded-xl px-4 py-3">
               <p className="text-xs text-mv-dim italic">
-                [comment removed by moderator]
+                {comment.deleted_at ? "[deleted]" : "[comment removed by moderator]"}
               </p>
             </div>
             {/* Still render replies so thread structure is preserved */}
-            {!collapsed && localReplies.length > 0 && (
-              <div>
-                {localReplies.map((reply) => (
-                  <Comment
-                    key={reply.id}
-                    comment={reply}
-                    allComments={allComments}
-                    userId={userId}
-                    postId={postId}
-                    communityId={communityId}
-                    communityName={communityName}
-                    isMod={isMod}
-                    canBan={canBan}
-                    readOnly={readOnly}
-                    depth={depth + 1}
-                  />
-                ))}
-              </div>
+            {!collapsed && hasReplies && (
+              <Replies replies={replies} thread={thread} depth={depth + 1} />
             )}
           </div>
         </div>
@@ -193,17 +173,32 @@ function Comment({
               </span>
               <span className="text-mv-dim text-xs">·</span>
               <span className="text-xs text-mv-dim">
-                {timeAgo(comment.created_at)}
+                <TimeAgo date={comment.created_at} />
               </span>
+              {comment.edited_at && (
+                <>
+                  <span className="text-mv-dim text-xs">·</span>
+                  <span className="text-xs text-mv-dim">
+                    edited <TimeAgo date={comment.edited_at} />
+                  </span>
+                </>
+              )}
               {clampedDepth >= MAX_DEPTH && (
                 <span className="text-xs text-mv-dim bg-mv-surface-2 border border-mv-border rounded px-1.5 py-0.5">
                   deep thread
                 </span>
               )}
             </div>
-            <p className="text-sm text-mv-muted leading-relaxed">
-              {comment.body}
-            </p>
+            {isEditing ? (
+              <EditCommentForm
+                comment={comment}
+                onClose={() => setIsEditing(false)}
+              />
+            ) : (
+              <p className="text-sm text-mv-muted leading-relaxed">
+                {comment.body}
+              </p>
+            )}
           </div>
 
           {/* Action bar */}
@@ -218,7 +213,7 @@ function Comment({
 
             {!readOnly && (
               <>
-                <span className="text-mv-border text-xs select-none">|</span>
+                <Divider />
 
                 <button
                   onClick={() => setReplying((p) => !p)}
@@ -238,16 +233,42 @@ function Comment({
               </>
             )}
 
-            {!isRemoved && comment.author_id !== userId && (
+            {isOwn && !isRemoved && !readOnly && (
               <>
-                <span className="text-mv-border text-xs select-none">|</span>
+                <Divider />
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  disabled={isEditing}
+                  className={OWNER_BUTTON}
+                >
+                  Edit
+                </button>
+              </>
+            )}
+
+            {isOwn && (
+              <>
+                <Divider />
+                <DeleteCommentButton
+                  commentId={comment.id}
+                  postId={postId}
+                  onDeleted={thread.onDeleted}
+                  className={OWNER_BUTTON}
+                />
+              </>
+            )}
+
+            {!isRemoved && !isOwn && (
+              <>
+                <Divider />
                 <ReportButton type="comment" id={comment.id} />
               </>
             )}
 
             {hasReplies && (
               <>
-                <span className="text-mv-border text-xs select-none">|</span>
+                <Divider />
                 <button
                   onClick={() => setCollapsed((p) => !p)}
                   className="flex items-center gap-1 text-xs font-medium text-mv-dim hover:text-mv-accent transition-colors ml-auto"
@@ -268,8 +289,8 @@ function Comment({
                           strokeLinejoin="round"
                         />
                       </svg>
-                      {localReplies.length}{" "}
-                      {localReplies.length === 1 ? "reply" : "replies"}
+                      {replies.length}{" "}
+                      {replies.length === 1 ? "reply" : "replies"}
                     </>
                   ) : (
                     <>
@@ -297,7 +318,7 @@ function Comment({
             {/* Mod menu */}
             {isMod && (
               <>
-                <span className="text-mv-border text-xs select-none">|</span>
+                <Divider />
                 <ModMenu
                   type="comment"
                   targetId={comment.id}
@@ -348,28 +369,12 @@ function Comment({
           )}
 
           {/* Nested replies */}
-          {!collapsed && localReplies.length > 0 && (
-            <div>
-              {localReplies.map((reply) => (
-                <Comment
-                  key={reply.id}
-                  comment={reply}
-                  allComments={allComments}
-                  userId={userId}
-                  postId={postId}
-                  communityId={communityId}
-                  communityName={communityName}
-                  isMod={isMod}
-                  canBan={canBan}
-                  readOnly={readOnly}
-                  depth={depth + 1}
-                />
-              ))}
-            </div>
+          {!collapsed && hasReplies && (
+            <Replies replies={replies} thread={thread} depth={depth + 1} />
           )}
 
           {/* Collapsed pill */}
-          {collapsed && localReplies.length > 0 && (
+          {collapsed && hasReplies && (
             <button
               onClick={() => setCollapsed(false)}
               className="mt-2 flex items-center gap-2 text-xs text-mv-dim hover:text-mv-accent transition-colors border border-mv-border hover:border-mv-primary/40 rounded-lg px-3 py-1.5 bg-mv-surface-2 hover:bg-mv-surface"
@@ -384,8 +389,8 @@ function Comment({
                 />
               </svg>
               <span className="font-medium">
-                {localReplies.length}{" "}
-                {localReplies.length === 1 ? "reply" : "replies"} hidden
+                {replies.length}{" "}
+                {replies.length === 1 ? "reply" : "replies"} hidden
               </span>
               <span className="text-mv-border">· click to expand</span>
             </button>
@@ -399,7 +404,8 @@ function Comment({
 // ─── Main CommentSection ──────────────────────────────────────────────────────
 // `isMod` is for people who may remove comments, and `canBan` for those who may
 // also ban people from the community. `readOnly` hides everything that writes, for
-// people banned from the community and for deleted posts.
+// people banned from the community and for deleted posts. They can still delete their
+// own comments.
 export default function CommentSection({
   postId,
   userId,
@@ -410,16 +416,40 @@ export default function CommentSection({
   canBan = false,
   readOnly = false,
 }) {
-  const [topLevelComments, setTopLevelComments] = useState(() =>
-    initialComments.filter((c) => c.parent_comment_id === null),
-  );
-  const [allComments, setAllComments] = useState(initialComments);
+  // The comments posted since the page was loaded. When it is loaded again, after an
+  // edit or deletion, they are in `initialComments` too.
+  const [added, setAdded] = useState([]);
   const [body, setBody] = useState("");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const supabase = createClient();
 
-  const totalCount = allComments.length;
+  const loadedIds = new Set(initialComments.map((c) => c.id));
+  const comments = [...initialComments, ...added.filter((c) => !loadedIds.has(c.id))];
+  const topLevelComments = comments.filter((c) => c.parent_comment_id === null);
+  const totalCount = countComments(comments);
+
+  function handleAdded(comment) {
+    setAdded((prev) => [...prev, comment]);
+  }
+
+  // One that still has replies comes back as "[deleted]" when the page is loaded again.
+  function handleDeleted(commentId) {
+    setAdded((prev) => prev.filter((c) => c.id !== commentId));
+  }
+
+  const thread = {
+    comments,
+    userId,
+    postId,
+    communityId,
+    communityName,
+    isMod,
+    canBan,
+    readOnly,
+    onAdded: handleAdded,
+    onDeleted: handleDeleted,
+  };
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -438,8 +468,7 @@ export default function CommentSection({
         return;
       }
 
-      setTopLevelComments((prev) => [...prev, comment]);
-      setAllComments((prev) => [...prev, comment]);
+      handleAdded(comment);
       setBody("");
     });
   }
@@ -487,19 +516,7 @@ export default function CommentSection({
       {topLevelComments.length > 0 ? (
         <div className="flex flex-col">
           {topLevelComments.map((comment) => (
-            <Comment
-              key={comment.id}
-              comment={comment}
-              allComments={allComments}
-              userId={userId}
-              postId={postId}
-              communityId={communityId}
-              communityName={communityName}
-              isMod={isMod}
-              canBan={canBan}
-              readOnly={readOnly}
-              depth={0}
-            />
+            <Comment key={comment.id} comment={comment} thread={thread} />
           ))}
         </div>
       ) : (

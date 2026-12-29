@@ -30,7 +30,8 @@ export default async function StatsRoute() {
     )
     .gte("created_at", day7ago)
     .eq("is_removed", false)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .is("comments.deleted_at", null);
 
   // Group by community
   const communityMap = {};
@@ -98,6 +99,7 @@ export default async function StatsRoute() {
     .gte("created_at", day1ago)
     .eq("is_removed", false)
     .is("deleted_at", null)
+    .is("comments.deleted_at", null)
     .order("created_at", { ascending: false });
 
   const topPostsToday = (todayPosts ?? [])
