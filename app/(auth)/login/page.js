@@ -12,8 +12,18 @@ const SIGN_IN_ERRORS = new Map([
   ["oauth_failed", "Could not sign you in with that account. Please try again."],
 ]);
 
+// Set by actions/accountActions.js.
+const NOTICES = new Map([
+  ["account_deleted", "Your account is deleted."],
+  [
+    "account_deleted_images_left",
+    "Your account is deleted, but some of your pictures are still in our storage.",
+  ],
+]);
+
 export default function LoginPage({ searchParams }) {
-  const { message, error: errorCode } = use(searchParams);
+  const { message: text, notice, error: errorCode } = use(searchParams);
+  const message = NOTICES.get(notice) ?? text;
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(SIGN_IN_ERRORS.get(errorCode) ?? "");
   const [isPending, startTransition] = useTransition();
@@ -678,6 +688,9 @@ export default function LoginPage({ searchParams }) {
           color: #60c080;
           margin-bottom: 4px;
           animation: fade-up 0.2s ease both;
+        }
+        .message-box svg {
+          flex-shrink: 0;
         }
 
         /* === RESPONSIVE === */

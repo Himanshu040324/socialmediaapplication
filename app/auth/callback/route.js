@@ -1,18 +1,21 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { getHomePath } from "@/lib/homePath";
+import { finishSigningInAgain } from "@/lib/signInAgain";
 
 // Google and GitHub sign-ins come back here with a one-time code.
 export async function GET(request) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
+  const returningUserId = await finishSigningInAgain();
+  const startPath = returningUserId ? "/delete-account" : "/login";
 
   if (!code) {
     if (searchParams.get("error") === "access_denied") {
-      redirect("/login?error=oauth_cancelled");
+      redirect(`${startPath}?error=oauth_cancelled`);
     }
     console.error("OAuth sign-in failed:", searchParams.get("error_description"));
-    redirect("/login?error=oauth_failed");
+    redirect(`${startPath}?error=oauth_failed`);
   }
 
   const supabase = await createClient();
@@ -20,8 +23,11 @@ export async function GET(request) {
 
   if (error) {
     console.error("OAuth sign-in failed:", error.message);
-    redirect("/login?error=oauth_failed");
+    redirect(`${startPath}?error=oauth_failed`);
   }
+
+  // If they chose another account at Google or GitHub, this is an ordinary sign-in.
+  if (data.user.id === returningUserId) redirect("/delete-account");
 
   redirect(await getHomePath(supabase, data.user.id));
 }

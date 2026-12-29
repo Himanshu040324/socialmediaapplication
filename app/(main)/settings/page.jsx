@@ -1,3 +1,4 @@
+import Link from "next/link";
 import FieldStyles from "@/components/auth/FieldStyles";
 import AccountDetails from "@/components/settings/AccountDetails";
 import PasswordSettings from "@/components/settings/PasswordSettings";
@@ -27,6 +28,19 @@ export default async function SettingsPage() {
             hasPassword={await hasPassword(supabase)}
             email={user.email}
           />
+        </SettingsSection>
+
+        <SettingsSection title="Delete account">
+          <p className="mb-3 text-sm text-mv-muted">
+            Your profile and your private information are deleted. Your posts and comments
+            stay, without your name.
+          </p>
+          <Link
+            href="/delete-account"
+            className="text-sm font-medium text-red-400 underline underline-offset-2 hover:text-mv-text"
+          >
+            Delete my account
+          </Link>
         </SettingsSection>
       </div>
 
