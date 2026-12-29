@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { getKarma } from "@/lib/karma";
-import { getProfilePosts } from "@/lib/profilePosts";
+import { getFirstFeedPage, getPostCount } from "@/lib/feed";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
 
@@ -18,19 +18,26 @@ export default async function OwnProfilePage() {
 
   if (!profile) redirect("/login");
 
-  const karma = await getKarma(supabase, user.id);
-
-  const posts = await getProfilePosts(supabase, {
-    authorId: user.id,
+  const query = {
     viewerId: user.id,
+    authorId: user.id,
+    sort: "new",
     includeRemoved: true,
-  });
+  };
+
+  const [karma, firstPage, postCount] = await Promise.all([
+    getKarma(supabase, user.id),
+    getFirstFeedPage(supabase, query),
+    getPostCount(supabase, query),
+  ]);
 
   return (
     <ProfilePage
       profile={profile}
       karma={karma}
-      posts={posts}
+      query={query}
+      firstPage={firstPage}
+      postCount={postCount}
       isOwner={true}
     />
   );

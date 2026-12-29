@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import { getKarma } from "@/lib/karma";
-import { getProfilePosts } from "@/lib/profilePosts";
+import { getFirstFeedPage, getPostCount } from "@/lib/feed";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
 
@@ -23,12 +23,13 @@ export default async function PublicProfilePage({ params }) {
     throw new Error(`Could not load the profile: ${profileError.message}`);
   if (!profile) notFound();
 
-  const karma = await getKarma(supabase, profile.id);
+  const query = { viewerId: user.id, authorId: profile.id, sort: "new" };
 
-  const posts = await getProfilePosts(supabase, {
-    authorId: profile.id,
-    viewerId: user.id,
-  });
+  const [karma, firstPage, postCount] = await Promise.all([
+    getKarma(supabase, profile.id),
+    getFirstFeedPage(supabase, query),
+    getPostCount(supabase, query),
+  ]);
 
   const isOwner = user.id === profile.id;
 
@@ -36,7 +37,9 @@ export default async function PublicProfilePage({ params }) {
     <ProfilePage
       profile={profile}
       karma={karma}
-      posts={posts}
+      query={query}
+      firstPage={firstPage}
+      postCount={postCount}
       isOwner={isOwner}
     />
   );

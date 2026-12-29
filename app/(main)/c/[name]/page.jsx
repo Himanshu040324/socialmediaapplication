@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import CommunityPage from "@/components/CommunityPage";
 import { requireUser } from "@/lib/auth";
 import { getBannedUsers, getCommunityBan } from "@/lib/communityBans";
+import { getFirstFeedPage, getPostCount } from "@/lib/feed";
+import { parseFeedView } from "@/lib/feedView";
 import { getOpenReports } from "@/lib/reports";
-import { getUserVote } from "@/lib/votes";
 
-export default async function CommunityPageRoute({ params }) {
+export default async function CommunityPageRoute({ params, searchParams }) {
   const { name } = await params;
+  const { sort, flair } = parseFeedView(await searchParams);
   const supabase = await createClient();
 
   const user = await requireUser();
@@ -28,63 +30,49 @@ export default async function CommunityPageRoute({ params }) {
 
   const isCreator = user.id === community.created_by;
 
-  // A banned person can still read the community. Its creator can't be banned.
-  const ban = isCreator
-    ? null
-    : await getCommunityBan(supabase, community.id, user.id);
-  const bans = isCreator ? await getBannedUsers(supabase, community.id) : [];
-  const reports = isCreator
-    ? await getOpenReports(supabase, community.id)
-    : null;
+  // Only the creator sees removed posts.
+  const visiblePosts = {
+    communityId: community.id,
+    includeRemoved: isCreator,
+  };
+  const query = { ...visiblePosts, viewerId: user.id, sort, flairId: flair };
 
-  const { count: memberCount } = await supabase
-    .from("community_members")
-    .select("*", { count: "exact", head: true })
-    .eq("community_id", community.id);
+  const [
+    ban,
+    bans,
+    reports,
+    { count: memberCount },
+    { data: membership },
+    { data: flairs },
+    firstPage,
+    postCount,
+  ] = await Promise.all([
+    // A banned person can still read the community. Its creator can't be banned.
+    isCreator ? null : getCommunityBan(supabase, community.id, user.id),
+    isCreator ? getBannedUsers(supabase, community.id) : [],
+    isCreator ? getOpenReports(supabase, community.id) : null,
 
-  const { data: membership } = await supabase
-    .from("community_members")
-    .select("user_id")
-    .eq("community_id", community.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+    supabase
+      .from("community_members")
+      .select("*", { count: "exact", head: true })
+      .eq("community_id", community.id),
 
-  // Fetch flairs for this community
-  const { data: flairs } = await supabase
-    .from("flairs")
-    .select("id, name, color, created_at")
-    .eq("community_id", community.id)
-    .order("created_at", { ascending: true });
+    supabase
+      .from("community_members")
+      .select("user_id")
+      .eq("community_id", community.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
 
-  // Fetch posts — include flair data via foreign key join
-  const { data: posts } = await supabase
-    .from("posts")
-    .select(
-      `
-    id, title, body, image_url, link_url, type, created_at,
-    is_removed, is_pinned,
-    author_id,
-    score,
-    profiles:public_profiles!posts_author_id_fkey(username),
-    votes(user_id, value),
-    comments(id),
-    flairs(id, name, color)
-  `,
-    )
-    .eq("community_id", community.id)
-    .order("created_at", { ascending: false });
+    supabase
+      .from("flairs")
+      .select("id, name, color, created_at")
+      .eq("community_id", community.id)
+      .order("created_at", { ascending: true }),
 
-  const enrichedPosts = (posts ?? [])
-    .filter((p) => isCreator || !p.is_removed)
-    .map((p) => ({
-      ...p,
-      score: p.score ?? 0,
-      userVote: getUserVote(p.votes, user.id),
-      commentCount: p.comments?.length ?? 0,
-      flair: Array.isArray(p.flairs)
-        ? (p.flairs[0] ?? null)
-        : (p.flairs ?? null),
-    }));
+    getFirstFeedPage(supabase, query),
+    getPostCount(supabase, visiblePosts),
+  ]);
 
   return (
     <CommunityPage
@@ -92,7 +80,10 @@ export default async function CommunityPageRoute({ params }) {
       memberCount={memberCount ?? 0}
       isMember={!!membership}
       isCreator={isCreator}
-      posts={enrichedPosts}
+      view={{ sort, flair }}
+      query={query}
+      firstPage={firstPage}
+      postCount={postCount}
       flairs={flairs ?? []}
       userId={user.id}
       ban={ban}
