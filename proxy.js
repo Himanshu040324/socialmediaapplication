@@ -67,6 +67,7 @@ import { NextResponse } from "next/server";
 const PUBLIC_PATHS = new Set([
   "/",
   "/auth/callback",
+  "/confirm-email",
   "/forgot-password",
   "/reset-password",
   "/terms",
