@@ -45,6 +45,7 @@ export default async function AdminDashboardPage() {
         posts(count)
       `,
       )
+      .is("posts.deleted_at", null)
       .order("created_at", { ascending: false }),
 
     // Recent 100 posts for the posts tab
@@ -57,6 +58,7 @@ export default async function AdminDashboardPage() {
     communities(name)
   `,
       )
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(100),
 
@@ -70,7 +72,8 @@ export default async function AdminDashboardPage() {
     supabase
       .from("posts")
       .select("*", { count: "exact", head: true })
-      .eq("is_removed", true),
+      .eq("is_removed", true)
+      .is("deleted_at", null),
 
     // Banned users
     supabase
@@ -83,7 +86,8 @@ export default async function AdminDashboardPage() {
       .from("posts")
       .select("*", { count: "exact", head: true })
       .gte("created_at", today0h)
-      .eq("is_removed", false),
+      .eq("is_removed", false)
+      .is("deleted_at", null),
 
     getOpenReports(supabase),
   ]);
@@ -153,7 +157,8 @@ export default async function AdminDashboardPage() {
   const { count: exactPostCount } = await supabase
     .from("posts")
     .select("*", { count: "exact", head: true })
-    .eq("is_removed", false);
+    .eq("is_removed", false)
+    .is("deleted_at", null);
   stats.totalPosts = exactPostCount ?? 0;
 
   return (

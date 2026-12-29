@@ -3,18 +3,11 @@
 import { useState, useRef } from 'react'
 import { useRouter }        from 'next/navigation'
 import { createClient }     from '@/utils/supabase/client'
-import dynamic              from 'next/dynamic'
 import Link                 from 'next/link'
 import FlairBadge           from '@/components/FlairBadge'
+import LazyRichTextEditor   from '@/components/LazyRichTextEditor'
 import { getRateLimitError } from '@/lib/rateLimits'
 import { getPostBodyError }  from '@/lib/validation'
-
-const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
-  ssr: false,
-  loading: () => (
-    <div className="border border-mv-border rounded-xl h-48 bg-mv-surface-2 animate-pulse" />
-  ),
-})
 
 const POST_TYPES = [
   {
@@ -70,7 +63,6 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
     if (title.trim().length > 300)                  e.title = 'Title must be under 300 characters'
     if (postType === 'link' && !linkUrl.trim())     e.link  = 'Link URL is required'
     if (postType === 'image' && !imageUrl)          e.image = 'Please upload an image'
-    if (postType === 'text' && body === '<p></p>')  e.body  = 'Body cannot be empty'
     const bodyError = postType === 'text' && getPostBodyError(body)
     if (bodyError)                                  e.body  = bodyError
     return e
@@ -277,7 +269,7 @@ export default function SubmitPostClient({ community, userId, flairs = [] }) {
           {postType === 'text' && (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-mv-muted">Body</label>
-              <RichTextEditor
+              <LazyRichTextEditor
                 content={body}
                 onChange={val => { setBody(val); setErrors(prev => ({ ...prev, body: null })) }}
                 placeholder="Share your thoughts…"

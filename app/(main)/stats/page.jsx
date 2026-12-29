@@ -29,7 +29,8 @@ export default async function StatsRoute() {
     `,
     )
     .gte("created_at", day7ago)
-    .eq("is_removed", false);
+    .eq("is_removed", false)
+    .is("deleted_at", null);
 
   // Group by community
   const communityMap = {};
@@ -96,6 +97,7 @@ export default async function StatsRoute() {
     )
     .gte("created_at", day1ago)
     .eq("is_removed", false)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
   const topPostsToday = (todayPosts ?? [])
@@ -185,7 +187,8 @@ export default async function StatsRoute() {
     supabase
       .from("posts")
       .select("*", { count: "exact", head: true })
-      .eq("is_removed", false),
+      .eq("is_removed", false)
+      .is("deleted_at", null),
     supabase
       .from("public_profiles")
       .select("*", { count: "exact", head: true }),
@@ -194,7 +197,8 @@ export default async function StatsRoute() {
       .from("posts")
       .select("*", { count: "exact", head: true })
       .gte("created_at", today0h)
-      .eq("is_removed", false),
+      .eq("is_removed", false)
+      .is("deleted_at", null),
   ]);
 
   const siteStats = {

@@ -67,6 +67,8 @@ export default function SearchBar() {
           communities(name)
         `)
         .ilike('title', `%${q}%`)
+        .eq('is_removed', false)
+        .is('deleted_at', null)
         .limit(MAX_RESULTS),
     ])
 

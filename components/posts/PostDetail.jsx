@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import FlairBadge from "@/components/FlairBadge";
+import TimeAgo from "@/components/TimeAgo";
+import VoteButtons from "@/components/VoteButtons";
+import DeletePostButton from "@/components/posts/DeletePostButton";
+import EditPostForm from "@/components/posts/EditPostForm";
+import PostBody from "@/components/posts/PostBody";
+import ReportButton from "@/components/reports/ReportButton";
+
+const OWNER_BUTTON =
+  "text-xs font-medium text-mv-dim hover:text-mv-accent transition-colors disabled:pointer-events-none disabled:opacity-40";
+
+function Dot() {
+  return <span className="text-mv-dim text-xs">·</span>;
+}
+
+// A post from getPost in lib/posts.js, on its own page. Its author can edit and
+// delete it here, and other people can report it. `readOnly` is for people who are
+// banned from the community.
+export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const isOwn = post.author_id === viewerId;
+  const canEdit = isOwn && post.type === "text" && !post.is_removed && !readOnly;
+
+  return (
+    <div
+      className={`bg-mv-surface border rounded-2xl overflow-hidden mb-4
+        ${post.is_removed ? "border-red-500/20 opacity-80" : "border-mv-border"}`}
+    >
+      <div className="flex gap-0">
+        <VoteButtons
+          postId={post.id}
+          initialScore={post.score}
+          initialVote={post.userVote}
+          readOnly={readOnly}
+        />
+
+        <div className="flex-1 p-6 min-w-0">
+          {/* Meta */}
+          <div className="flex items-center gap-2 flex-wrap mb-3">
+            <Link
+              href={`/c/${post.community.name}`}
+              className="text-xs font-bold text-mv-text hover:text-mv-accent transition-colors"
+            >
+              c/{post.community.name}
+            </Link>
+            <Dot />
+            <span className="text-xs text-mv-dim">
+              Posted by{" "}
+              <span className="text-mv-accent font-semibold">
+                u/{post.authorName ?? "deleted"}
+              </span>
+            </span>
+            <Dot />
+            <span className="text-xs text-mv-dim">
+              <TimeAgo date={post.created_at} />
+            </span>
+            {post.edited_at && (
+              <>
+                <Dot />
+                <span className="text-xs text-mv-dim">
+                  edited <TimeAgo date={post.edited_at} />
+                </span>
+              </>
+            )}
+            {post.type !== "text" && (
+              <span className="text-xs font-semibold text-mv-primary bg-mv-primary/10 border border-mv-primary/20 rounded px-2 py-0.5 uppercase tracking-wider">
+                {post.type}
+              </span>
+            )}
+          </div>
+
+          {/* Title + flair */}
+          <div className="flex items-start gap-3 mb-4 flex-wrap">
+            <h1 className="text-xl font-bold text-mv-text leading-snug tracking-tight">
+              {post.title}
+            </h1>
+            {post.flair && (
+              <div className="mt-1 shrink-0">
+                <FlairBadge name={post.flair.name} color={post.flair.color} />
+              </div>
+            )}
+          </div>
+
+          {isEditing ? (
+            <EditPostForm post={post} onClose={() => setIsEditing(false)} />
+          ) : (
+            <PostBody post={post} />
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="px-6 py-3 border-t border-mv-border flex items-center gap-4">
+        <span className="flex items-center gap-1.5 text-xs text-mv-dim">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <path
+              d="M1 1h11v8H7.5L5 12V9H1V1z"
+              stroke="currentColor"
+              strokeWidth="1.1"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {commentCount} {commentCount === 1 ? "comment" : "comments"}
+        </span>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            disabled={isEditing}
+            className={OWNER_BUTTON}
+          >
+            Edit
+          </button>
+        )}
+        {isOwn && <DeletePostButton postId={post.id} className={OWNER_BUTTON} />}
+        {!isOwn && !post.is_removed && <ReportButton type="post" id={post.id} />}
+      </div>
+    </div>
+  );
+}
