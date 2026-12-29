@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { addMember } from '@/lib/memberships'
 import { getRateLimitError } from '@/lib/rateLimits'
 import { getNameError } from '@/lib/validation'
 import { redirect } from 'next/navigation'
@@ -45,12 +46,16 @@ export async function createCommunityAction(formData) {
   }
 
   // Auto-join the creator to their own community
-  await supabase
-    .from('memberships')
-    .insert({
-      user_id: user.id,
-      community_id: community.id,
-    })
+  const { error: joinError } = await addMember(supabase, {
+    communityId: community.id,
+    userId: user.id,
+  })
+
+  // The community exists already, so go there anyway. Its page tells creators who
+  // aren't members, and lets them join.
+  if (joinError) {
+    console.error('Could not add the creator as a member:', joinError.message)
+  }
 
   // Redirect to the new community page
   redirect(`/c/${name}`)

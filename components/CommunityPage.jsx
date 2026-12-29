@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
+import ErrorToast from "@/components/ErrorToast";
 import FlairManager from "@/components/FlairManager";
 import BanNotice from "@/components/bans/BanNotice";
 import BannedUsersManager from "@/components/bans/BannedUsersManager";
+import CreatorNotMemberNotice from "@/components/communities/CreatorNotMemberNotice";
+import MembershipButton from "@/components/communities/MembershipButton";
 import CommunityPostCard from "@/components/posts/CommunityPostCard";
 import FlairFilter from "@/components/posts/FlairFilter";
 import PostList from "@/components/posts/PostList";
 import SortTabs from "@/components/posts/SortTabs";
 import ReportsPanel from "@/components/reports/ReportsPanel";
 import { useFeedView } from "@/lib/useFeedView";
+import { useMembership } from "@/lib/useMembership";
 import { usePostFeed } from "@/lib/usePostFeed";
 
 function joinedDate(dateStr) {
@@ -69,61 +70,52 @@ function EmptyPosts({ hasFilter, onClearFilter, submitHref }) {
 }
 
 // ─── Main CommunityPage ───────────────────────────────────────────────────────
-// `query` and `firstPage` are for usePostFeed. `postCount` is null when the posts
-// couldn't be counted. `ban` is the user's own ban, or null. `bans` and `reports`
-// are only for the creator: all bans and the open reports.
+// `membership` is for useMembership. `query` and `firstPage` are for usePostFeed.
+// `postCount` is null when the posts couldn't be counted. `ban` is the user's own
+// ban, or null. `bans` and `reports` are only for the creator: all bans and the open
+// reports.
 export default function CommunityPage({
   community,
-  memberCount: initialMemberCount,
-  isMember: initialIsMember,
+  membership,
   isCreator,
   view,
   query,
   firstPage,
   postCount,
   flairs = [],
-  userId,
   ban = null,
   bans = [],
   reports = null,
 }) {
-  const [isMember, setIsMember] = useState(initialIsMember);
-  const [memberCount, setMemberCount] = useState(initialMemberCount);
-  const [joining, setJoining] = useState(false);
+  const {
+    isMember,
+    memberCount,
+    isPending: isSaving,
+    toggleMembership,
+    error: membershipError,
+    clearError: clearMembershipError,
+  } = useMembership(community.id, membership);
   const feed = usePostFeed({ query, firstPage });
   const { view: shownView, isPending, changeView } = useFeedView(view);
 
   const isMod = isCreator;
   const isBanned = ban !== null;
-  const supabase = createClient();
-  const router = useRouter();
 
-  // ── Join / Leave ──────────────────────────────────────────────────────────
-  async function handleJoinLeave() {
-    setJoining(true);
-    if (isMember) {
-      await supabase
-        .from("community_members")
-        .delete()
-        .eq("community_id", community.id)
-        .eq("user_id", userId);
-      setIsMember(false);
-      setMemberCount((c) => c - 1);
-    } else {
-      await supabase
-        .from("community_members")
-        .insert({ community_id: community.id, user_id: userId });
-      setIsMember(true);
-      setMemberCount((c) => c + 1);
-    }
-    setJoining(false);
-    router.refresh();
-  }
+  const membershipButton = (
+    <MembershipButton
+      isMember={isMember}
+      isSaving={isSaving}
+      onToggle={toggleMembership}
+    />
+  );
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">
       {isBanned && (
         <BanNotice communityName={community.name} reason={ban.reason} />
+      )}
+      {isCreator && !isMember && (
+        <CreatorNotMemberNotice>{membershipButton}</CreatorNotMemberNotice>
       )}
 
       {/* ── Community header ── */}
@@ -202,20 +194,7 @@ export default function CommunityPage({
                   Create Post
                 </Link>
               )}
-              {!isCreator && !isBanned && (
-                <button
-                  onClick={handleJoinLeave}
-                  disabled={joining}
-                  className={`text-xs font-semibold px-4 py-2 rounded-xl border transition-colors disabled:opacity-50
-                    ${
-                      isMember
-                        ? "text-mv-muted border-mv-border hover:text-red-400 hover:border-red-400/40"
-                        : "text-white bg-mv-primary border-mv-primary hover:bg-mv-primary/90"
-                    }`}
-                >
-                  {joining ? "…" : isMember ? "Leave" : "Join"}
-                </button>
-              )}
+              {!isCreator && !isBanned && membershipButton}
             </div>
           </div>
 
@@ -382,6 +361,8 @@ export default function CommunityPage({
           />
         }
       />
+
+      <ErrorToast message={membershipError} onDismiss={clearMembershipError} />
     </div>
   );
 }
