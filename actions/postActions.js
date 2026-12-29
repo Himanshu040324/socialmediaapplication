@@ -1,7 +1,8 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
-import { deletePostImage } from "@/lib/postImages";
+import { POST_IMAGES } from "@/lib/images/rules";
+import { deleteImage } from "@/lib/images/storage";
 import { getPostBodyError, isUuid } from "@/lib/validation";
 import { createClient } from "@/utils/supabase/server";
 
@@ -50,6 +51,6 @@ export async function deletePost(postId) {
     return { error: DELETE_ERROR };
   }
 
-  if (imageUrl) await deletePostImage(supabase, imageUrl);
+  if (imageUrl) await deleteImage(supabase, POST_IMAGES, imageUrl);
   return { success: true };
 }
