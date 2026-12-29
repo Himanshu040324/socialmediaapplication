@@ -96,6 +96,7 @@ export async function proxy(request) {
   if (
     !user &&
     request.nextUrl.pathname !== "/" &&
+    request.nextUrl.pathname !== "/auth/callback" &&
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/signup")
   ) {

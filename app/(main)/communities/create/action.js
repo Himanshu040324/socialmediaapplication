@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { getNameError } from '@/lib/validation'
 import { redirect } from 'next/navigation'
 
 export async function createCommunityAction(formData) {
@@ -18,17 +19,9 @@ export async function createCommunityAction(formData) {
     return { error: 'Community name is required.' }
   }
 
-  if (name.length < 3) {
-    return { error: 'Name must be at least 3 characters.' }
-  }
-
-  if (name.length > 30) {
-    return { error: 'Name must be 30 characters or less.' }
-  }
-
-  // Only allow letters, numbers, underscores (like Reddit)
-  if (!/^[a-zA-Z0-9_]+$/.test(name)) {
-    return { error: 'Name can only contain letters, numbers, and underscores.' }
+  const nameError = getNameError(name)
+  if (nameError) {
+    return { error: nameError }
   }
 
   // Insert the community

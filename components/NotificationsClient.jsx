@@ -41,7 +41,7 @@ export default function NotificationsClient({ userId, initialNotifications }) {
       .select(
         `
         id, type, is_read, created_at, post_id, comment_id,
-        profiles!notifications_actor_id_fkey(username),
+        profiles:public_profiles!notifications_actor_id_fkey(username),
         posts(title)
       `,
       )
@@ -96,7 +96,7 @@ export default function NotificationsClient({ userId, initialNotifications }) {
             .select(
               `
               id, type, is_read, created_at, post_id, comment_id,
-              profiles!notifications_actor_id_fkey(username),
+              profiles:public_profiles!notifications_actor_id_fkey(username),
               posts(title)
             `,
             )

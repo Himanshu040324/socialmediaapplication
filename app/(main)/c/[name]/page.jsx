@@ -69,7 +69,7 @@ export default async function CommunityPageRoute({ params }) {
       `
       id, name, description, banner_url, avatar_url, created_at,
       created_by,
-      profiles!communities_created_by_fkey(username)
+      profiles:public_profiles!communities_created_by_fkey(username)
     `,
     )
     .eq("name", name)
@@ -120,7 +120,7 @@ export default async function CommunityPageRoute({ params }) {
     is_removed, is_pinned,
     author_id,
     score,
-    profiles!posts_author_id_fkey(username),
+    profiles:public_profiles!posts_author_id_fkey(username),
     votes(user_id, value),
     comments(id),
     flairs(id, name, color)

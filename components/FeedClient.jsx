@@ -241,7 +241,7 @@ export default function FeedClient({ userId }) {
     is_removed,
     author_id,
     score,
-    profiles!posts_author_id_fkey(username),
+    profiles:public_profiles!posts_author_id_fkey(username),
     communities(id, name),
     votes(user_id, value),
     comments(id),

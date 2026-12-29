@@ -69,7 +69,7 @@ function Comment({
         .select(
           `
           id, body, created_at, author_id, parent_comment_id, is_removed,
-          profiles!comments_author_id_fkey(username),
+          profiles:public_profiles!comments_author_id_fkey(username),
           comment_votes(user_id, value)
         `,
         )
@@ -420,7 +420,7 @@ export default function CommentSection({
         .select(
           `
           id, body, created_at, author_id, parent_comment_id, is_removed, score,
-          profiles!comments_author_id_fkey(username),
+          profiles:public_profiles!comments_author_id_fkey(username),
           comment_votes(user_id, value)
         `,
         )

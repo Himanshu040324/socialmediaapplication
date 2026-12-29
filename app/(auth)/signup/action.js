@@ -1,12 +1,14 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { parseSignupForm } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
 export async function signupAction(formData) {
-  const email = formData.get("email");
-  const password = formData.get("password");
-  const username = formData.get("username");
+  const { values, error: formError } = parseSignupForm(formData);
+  if (formError) return { error: formError };
+
+  const { username, email, password } = values;
 
   const supabase = await createClient();
 
@@ -21,6 +23,14 @@ export async function signupAction(formData) {
   });
 
   if (error) {
+    // The database creates the profile during sign-up. If it refuses, for
+    // example because the username is taken, Supabase only sends this message.
+    if (error.message === "Database error saving new user") {
+      console.error("Sign-up failed:", error);
+      return {
+        error: `Could not create your account. "${username}" may already be taken, so try a different username.`,
+      };
+    }
     return { error: error.message };
   }
 

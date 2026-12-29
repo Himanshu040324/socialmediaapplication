@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect, notFound } from "next/navigation";
+import { getKarma } from "@/lib/karma";
 import ProfilePage from "@/components/ProfilePage";
 
 export default async function PublicProfilePage({ params }) {
@@ -11,26 +12,22 @@ export default async function PublicProfilePage({ params }) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Fetch the profile being viewed
-  const { data: profile } = await supabase
-    .from("profiles")
+  // Fetch the profile being viewed. The name comes from the address, where
+  // "Jane Doe" is written as "Jane%20Doe".
+  const { data: profile, error: profileError } = await supabase
+    .from("public_profiles")
     .select("id, username, avatar_url, banner_url, bio, created_at")
-    .eq("username", username)
-    .single();
+    .eq("username", decodeURIComponent(username))
+    .maybeSingle();
 
+  if (profileError)
+    throw new Error(`Could not load the profile: ${profileError.message}`);
   if (!profile) notFound();
 
-  // Karma
-  const { data: karmaData } = await supabase
-    .from("votes")
-    .select("value, posts!inner(author_id)")
-    .eq("posts.author_id", profile.id);
+  const karma = await getKarma(supabase, profile.id);
 
-  const karma = karmaData?.reduce((sum, v) => sum + v.value, 0) ?? 0;
-
-  // Posts
-  // Posts
-  const { data: posts } = await supabase
+  // Posts, without the ones moderators removed
+  const { data: posts, error: postsError } = await supabase
     .from("posts")
     .select(
       `
@@ -42,7 +39,11 @@ export default async function PublicProfilePage({ params }) {
   `,
     )
     .eq("author_id", profile.id)
+    .eq("is_removed", false)
     .order("created_at", { ascending: false });
+
+  if (postsError)
+    throw new Error(`Could not load the posts: ${postsError.message}`);
 
   const enrichedPosts = (posts ?? []).map((p) => ({
     ...p,
