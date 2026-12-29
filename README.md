@@ -108,6 +108,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Build for production |
 | `npm start` | Start production server |
 | `npm run lint` | Run ESLint |
+| `npm run db:check` | Compare the migrations with the live database |
 
 ---
 
@@ -120,6 +121,24 @@ The app uses the following core tables:
 - **posts** — User-created posts within communities
 - **votes** — Upvote/downvote records linked to posts
 - **comments** — Comments linked to posts
+
+### Rebuild the database
+
+`supabase/migrations/` has the whole structure: tables, access rules, functions and the storage buckets for images. To create it in a **new, empty** Supabase project, use a fresh copy of this repository, because `link` decides which database `db push` changes:
+
+```bash
+npx supabase@2 login
+npx supabase@2 link --project-ref your_project_ref
+npx supabase@2 db push
+```
+
+Settings from the Supabase dashboard are not included: Google and GitHub sign-in, the site's addresses, and the email server and templates. To make the first admin, sign up in the app and run this in the dashboard's SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where username = 'your_username';
+```
+
+`npm run db:check` compares the migrations with the linked database and lists every difference. It doesn't need Docker and changes nothing.
 
 ---
 
