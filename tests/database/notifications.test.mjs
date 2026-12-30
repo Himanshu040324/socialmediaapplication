@@ -48,7 +48,7 @@ test("a mention reaches people whatever the capitals, but an email address doesn
 });
 
 test("one comment notifies the first 3 people that it mentions", async () => {
-  await can(author, addComment, [post, author, "@member @creator @outsider @moderator"]);
+  await can(author, addComment, [post, author, "@member @creator @outsider @moderator_1"]);
   assert.deepEqual(await getNotified(), [
     "creator: mention",
     "member: mention",
@@ -78,6 +78,29 @@ test("the author of a post hears about an upvote once, and not about a downvote"
 test("a new moderator hears about it", async () => {
   await can(creator, "select add_moderator($1, 'member')", [garden]);
   assert.deepEqual(await getNotified(), ["member: moderator_added"]);
+});
+
+test("people can mark their notifications as read, and change nothing else", async () => {
+  await can(member, "insert into votes (post_id, user_id, value) values ($1, $2, 1)", [
+    post,
+    member,
+  ]);
+
+  for (const change of ["type = 'mention'", "created_at = '2099-01-01'", "actor_id = user_id"]) {
+    await cannot(author, `update notifications set ${change}`);
+  }
+  await cannot(author, "delete from notifications");
+  await can(author, "update notifications set is_read = true");
+});
+
+test("blocking someone doesn't show whether they upvoted a post", async () => {
+  await can(member, "insert into votes (post_id, user_id, value) values ($1, $2, 1)", [
+    post,
+    member,
+  ]);
+
+  await can(author, "insert into user_blocks (blocked_id) values ($1)", [member]);
+  assert.deepEqual(await read(author, "select type from notifications"), [{ type: "post_upvote" }]);
 });
 
 test("only the database can send a notification", async () => {

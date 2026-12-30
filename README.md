@@ -126,7 +126,7 @@ At the end you see how many tests passed. `fail 0` means that all of these rules
 **What the tests cover**
 
 - `tests/app/`: the checks of forms, the cleaning of posts from dangerous HTML, error messages, links, and which pages open without an account.
-- `tests/database/`: who can read and change what. Admins, moderators, members, banned people and visitors, votes and scores, private lists, removed posts, blocking, notifications, limits against spam, picture files and deleting an account.
+- `tests/database/`: who can read and change what. Admins, moderators, members, banned people and visitors, votes and scores, private lists, removed posts, blocking, notifications, names and the length of texts, limits against spam, picture files and deleting an account.
 
 **What they don't cover**
 

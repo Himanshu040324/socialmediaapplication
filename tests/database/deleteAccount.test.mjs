@@ -136,6 +136,8 @@ test("nobody can take the name of a deleted account", async () => {
   await signIn(author);
   await can(author, deleteAccount);
 
+  // Someone who has a username can't choose another one.
+  await sql("update profiles set username = null where id = $1", [member]);
   await cannot(member, "update profiles set username = 'Author' where id = $1", [member], "23505");
   await assert.rejects(
     signUp("00000000-0000-4000-8000-000000000901", "AUTHOR", "new@example.com"),

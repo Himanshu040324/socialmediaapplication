@@ -2,7 +2,7 @@
 
 const makeId = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`;
 
-// Everyone's username is the name they have here.
+// Everyone's username is the name they have here. See getUsername() for the two exceptions.
 export const people = {
   admin: makeId(1),
   // Made the community "garden".
@@ -38,12 +38,15 @@ export const removedComment = makeId(302);
 export const kitchenPost = makeId(203);
 export const kitchenComment = makeId(303);
 
+// Nobody can be called "admin" or "moderator".
+const getUsername = (name) => (["admin", "moderator"].includes(name) ? `${name}_1` : name);
+
 // The caller has to be a superuser, so that no rule or limit applies.
 export async function addSampleData(db) {
   for (const [name, id] of Object.entries(people)) {
     await db.query(
       "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)",
-      [id, `${name}@example.com`, { username: name }],
+      [id, `${name}@example.com`, { username: getUsername(name) }],
     );
   }
 

@@ -7,29 +7,31 @@ const { sql, can, cannot } = openDatabase();
 const { author, member } = people;
 const visitor = null;
 
-test("someone without an account can't read any text, link or picture of a post", async () => {
-  for (const column of ["body", "link_url", "image_url"]) {
-    await cannot(visitor, `select ${column} from posts`);
-    await cannot(visitor, `select ${column} from readable_posts`);
-    await can(member, `select ${column} from readable_posts`);
+test("someone without an account can't read posts, comments, communities or names", async () => {
+  for (const [column, table] of [
+    ["title", "posts"],
+    ["title", "readable_posts"],
+    ["body", "readable_posts"],
+    ["author_id", "comments"],
+    ["body", "readable_comments"],
+    ["name", "communities"],
+    ["username", "public_profiles"],
+  ]) {
+    await cannot(visitor, `select ${column} from ${table}`);
+    await can(member, `select ${column} from ${table}`);
   }
-
-  await cannot(visitor, "select body from comments");
-  await cannot(visitor, "select body from readable_comments");
-  await can(member, "select body from readable_comments");
 });
 
-test("someone without an account can't read anything private", async () => {
+test("someone without an account can't read any other table", async () => {
   // An empty table would pass, whatever its rules are.
   await sql("insert into votes (post_id, user_id, value) values ($1, $2, 1)", [post, member]);
   await sql("insert into bookmarks (post_id, user_id) values ($1, $2)", [post, member]);
   await sql("insert into user_blocks (blocker_id, blocked_id) values ($1, $2)", [member, author]);
 
-  // Posts and comments have their own test above. A new table is checked by itself.
-  const tables = await sql(`
-    select table_name as name from information_schema.tables
-    where table_schema = 'public' and table_name not in ('communities', 'posts', 'comments')
-  `);
+  // A new table is checked by itself.
+  const tables = await sql(
+    "select table_name as name from information_schema.tables where table_schema = 'public'",
+  );
   assert.ok(tables.length > 10);
 
   for (const { name } of tables) await cannot(visitor, `select * from ${name}`);
