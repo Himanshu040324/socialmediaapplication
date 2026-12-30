@@ -61,6 +61,7 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
+import { rememberPost } from "@/lib/afterSignIn";
 
 // Visitors who aren't signed in can open these, and everything under /login and
 // /signup. All other pages send them to the login page.
@@ -112,7 +113,9 @@ export async function proxy(request) {
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    const response = NextResponse.redirect(url);
+    rememberPost(request, response);
+    return response;
   }
 
   return supabaseResponse;

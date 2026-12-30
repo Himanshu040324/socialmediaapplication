@@ -2,9 +2,9 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getPathAfterSignIn } from "@/lib/afterSignIn";
 import { requireUser } from "@/lib/auth";
 import { checkCurrentPassword } from "@/lib/currentPassword";
-import { getHomePath } from "@/lib/homePath";
 import {
   INVALID_LINK_PATH,
   closeResetLink,
@@ -142,5 +142,5 @@ export async function resetPasswordAction(tokenHash, formData) {
   if (error) return { error };
 
   await closeResetLink();
-  redirect(await getHomePath(supabase, user.id));
+  redirect(await getPathAfterSignIn(supabase, user.id));
 }

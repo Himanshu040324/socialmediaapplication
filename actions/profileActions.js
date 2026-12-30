@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { CHOOSE_USERNAME_PATH, getHomePath } from "@/lib/homePath";
+import { getPathAfterSignIn } from "@/lib/afterSignIn";
+import { CHOOSE_USERNAME_PATH } from "@/lib/homePath";
 import { parseUsernameForm } from "@/lib/validation";
 import { createClient } from "@/utils/supabase/server";
 
@@ -29,10 +30,10 @@ export async function chooseUsernameAction(formData) {
   if (error) console.error("Could not save the username:", error.message);
 
   // Still being sent here means that nothing was saved.
-  const homePath = await getHomePath(supabase, user.id);
-  if (error || homePath === CHOOSE_USERNAME_PATH) {
+  const nextPath = await getPathAfterSignIn(supabase, user.id);
+  if (error || nextPath === CHOOSE_USERNAME_PATH) {
     return { error: "Could not save your username. Please try again." };
   }
 
-  redirect(homePath);
+  redirect(nextPath);
 }

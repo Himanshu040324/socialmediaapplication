@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
-import { getHomePath } from '@/lib/homePath'
+import { getPathAfterSignIn } from '@/lib/afterSignIn'
 import { redirect } from 'next/navigation'
 
 export async function loginAction(formData) {
@@ -19,5 +19,5 @@ export async function loginAction(formData) {
     return { error: error.message }
   }
 
-  redirect(await getHomePath(supabase, data.user.id))
+  redirect(await getPathAfterSignIn(supabase, data.user.id))
 }

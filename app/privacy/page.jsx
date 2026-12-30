@@ -131,8 +131,10 @@ export default function PrivacyPage() {
       <h2>Cookies</h2>
       <p>
         sma uses cookies to keep you signed in, and to make signing in and resetting
-        your password work. Supabase can also set a cookie of its own that helps it
-        tell people from bots. There are no advertising cookies.
+        your password work. If you open the link to a post before you sign in, a cookie
+        remembers that post for up to 30 minutes, so that you get there afterwards.
+        Supabase can also set a cookie of its own that helps it tell people from bots.
+        There are no advertising cookies.
       </p>
 
       <h2>Companies that help us run sma</h2>

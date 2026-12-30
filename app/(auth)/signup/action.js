@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { getPathAfterSignIn } from "@/lib/afterSignIn";
 import { parseSignupForm } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
@@ -39,9 +40,9 @@ export async function signupAction(formData) {
     return { error: "An account with this email already exists." };
   }
 
-  // If email confirmation is disabled (dev mode), redirect to feed
+  // If email confirmation is disabled, they are signed in already
   if (data?.session) {
-    redirect("/feed");
+    redirect(await getPathAfterSignIn(supabase, data.user.id));
   }
 
   // If email confirmation is enabled, show success state
