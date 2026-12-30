@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   getCommentError,
+  getLinkError,
   getNameError,
   getPostBodyError,
   isUuid,
@@ -93,6 +94,18 @@ test("a post needs text, not only formatting", () => {
     assert.notEqual(getPostBodyError(body), null, body);
   }
   assert.equal(getPostBodyError("<p>Hi</p>"), null);
+});
+
+test("a link has to be complete", () => {
+  for (const link of ["https://example.com", "http://example.com/a?b=c", "HTTPS://example.com"]) {
+    assert.equal(getLinkError(link), null);
+  }
+
+  assert.match(getLinkError(""), /required/);
+  for (const link of ["example.com", "www.example.com", "/feed", "javascript:alert(1)", "https://"]) {
+    assert.match(getLinkError(link), /starting with https/, link);
+  }
+  assert.match(getLinkError(`https://a.b/${"c".repeat(2037)}`), /2,048 characters or less/);
 });
 
 test("a reason or note can be left out, but not be too long", () => {

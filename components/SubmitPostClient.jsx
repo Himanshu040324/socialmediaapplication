@@ -18,7 +18,7 @@ import { savePost }          from '@/lib/savePost'
 import { SIGNED_OUT_ERROR, isSignedOut } from '@/lib/signedOut'
 import { useIsGone }         from '@/lib/useIsGone'
 import { useLeaveWarning }   from '@/lib/useLeaveWarning'
-import { getPostBodyError }  from '@/lib/validation'
+import { getLinkError, getPostBodyError } from '@/lib/validation'
 
 // The code of an error from the database when its rules don't allow the post.
 const NOT_ALLOWED_CODE = '42501'
@@ -98,7 +98,8 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
     if (!community)                                 e.community = 'Community is required'
     if (!title.trim())                              e.title = 'Title is required'
     if (title.trim().length > 300)                  e.title = 'Title must be under 300 characters'
-    if (postType === 'link' && !linkUrl.trim())     e.link  = 'Link URL is required'
+    const linkError = postType === 'link' && getLinkError(linkUrl.trim())
+    if (linkError)                                  e.link  = linkError
     if (postType === 'image' && !imageChoice.image) e.image = 'Please choose an image'
     const bodyError = postType === 'text' && getPostBodyError(body)
     if (bodyError)                                  e.body  = bodyError
