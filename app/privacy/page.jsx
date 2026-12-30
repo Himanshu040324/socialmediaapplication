@@ -57,8 +57,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>What you do in sma:</strong> your posts, comments, images and
-          votes, the posts you save, the communities you create, join or moderate, and the
-          reports you send. If you are a moderator, also who made you one and when.
+          votes, the posts you save, the people you block, the communities you create, join
+          or moderate, and the reports you send. If you are a moderator, also who made you
+          one and when.
         </li>
         <li>
           <strong>Notifications:</strong> who commented on your post, replied to you
@@ -104,6 +105,13 @@ export default function PrivacyPage() {
           gets a notification, and the app shows no totals.
         </li>
         <li>
+          <strong>Blocked people:</strong> only you can see whom you blocked. They
+          aren&apos;t told. You don&apos;t see their posts and comments, and you don&apos;t
+          get notifications about what they write, but they can still see and answer what
+          you post. Moderators still see everything in their communities, and admins
+          everywhere, also from people they blocked.
+        </li>
+        <li>
           <strong>Joined communities:</strong> the pages show totals, not the names of
           the people behind them. Please don&apos;t rely on them staying secret.
         </li>
@@ -123,8 +131,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>The owner of sma:</strong> everything in the database, which
-          includes email addresses, votes, saved posts and who sent a report. The app
-          doesn&apos;t show your email address to other people.
+          includes email addresses, votes, saved posts, who blocked whom and who sent a
+          report. The app doesn&apos;t show your email address to other people.
         </li>
       </ul>
 
@@ -174,12 +182,14 @@ export default function PrivacyPage() {
         </li>
         <li>
           When you delete your account, we delete your profile, your email address, your
-          password, your votes, your saved posts, the list of communities you joined, your
-          roles as a moderator, your notifications and your pictures. Your posts with their
-          images, your comments, the communities you created and the reports you sent stay
-          without your name. The links of those images still contain the random number that
-          your account had. If you don&apos;t want your posts and comments to stay, delete
-          them first, because you can&apos;t do it afterwards.
+          password, your votes, your saved posts, the list of people you blocked, the
+          list of communities you joined, your roles as a moderator, your notifications
+          and your pictures. You are also taken off the lists of people who blocked you.
+          Your posts with their images, your comments, the communities you created and
+          the reports you sent stay without your name. The links of those images still
+          contain the random number that your account had. If you don&apos;t want your
+          posts and comments to stay, delete them first, because you can&apos;t do it
+          afterwards.
         </li>
         <li>
           When you replace your picture or banner, the old file is deleted from our
@@ -203,6 +213,11 @@ export default function PrivacyPage() {
           sma removes these from JPG, PNG and WebP pictures before uploading them. GIF
           files are uploaded as they are, and so was every picture before December 30,
           2026.
+        </li>
+        <li>
+          You can block people on their profile or in the menu of a post or comment, and
+          unblock them in the <Link href="/settings/blocked">settings</Link>. Old
+          notifications about what they wrote are hidden until you unblock them.
         </li>
         <li>
           You can <Link href="/delete-account">delete your account</Link>.

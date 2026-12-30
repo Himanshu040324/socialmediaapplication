@@ -61,7 +61,7 @@ export default function SearchBar() {
         .limit(MAX_RESULTS),
 
       supabase
-        .from('posts')
+        .from('readable_posts')
         .select(`
           id, title, type,
           communities(name)

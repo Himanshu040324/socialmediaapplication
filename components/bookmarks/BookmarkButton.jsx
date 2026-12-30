@@ -7,7 +7,7 @@ import ErrorToast from "@/components/ErrorToast";
 // useBookmark. PostBookmark is the same button for when nothing else needs that.
 export default function BookmarkButton({ post, bookmark }) {
   const { isBookmarked, isSaving, toggle, error, clearError } = bookmark;
-  const name = post.title ?? "removed post";
+  const name = post.title ?? (post.isHidden ? "blocked post" : "removed post");
 
   function handleClick(event) {
     // The second click of a double click would undo the first one.

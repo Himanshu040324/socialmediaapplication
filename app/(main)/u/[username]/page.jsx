@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import { getKarma } from "@/lib/karma";
+import { isPersonBlocked } from "@/lib/blocks";
 import { getFirstFeedPage, getPostCount } from "@/lib/feed";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
@@ -25,10 +26,11 @@ export default async function PublicProfilePage({ params }) {
 
   const query = { viewerId: user.id, authorId: profile.id, sort: "new" };
 
-  const [karma, firstPage, postCount] = await Promise.all([
+  const [karma, firstPage, postCount, isBlocked] = await Promise.all([
     getKarma(supabase, profile.id),
     getFirstFeedPage(supabase, query),
     getPostCount(supabase, query),
+    isPersonBlocked(supabase, { viewerId: user.id, personId: profile.id }),
   ]);
 
   const isOwner = user.id === profile.id;
@@ -39,8 +41,10 @@ export default async function PublicProfilePage({ params }) {
       karma={karma}
       query={query}
       firstPage={firstPage}
-      postCount={postCount}
+      // It would only count the posts that the viewer can still see.
+      postCount={isBlocked ? null : postCount}
       isOwner={isOwner}
+      isBlocked={isBlocked}
     />
   );
 }
