@@ -7,7 +7,7 @@ export const SECONDARY_ACTION =
 // the user can do next, with the looks above. `headingRef` is for moving the focus there.
 export default function StatusMessage({ icon: Icon, title, text, headingRef, children }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center font-[family-name:Syne,sans-serif]">
+    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
       <Icon size={40} strokeWidth={1.2} className="mb-5 text-mv-accent" aria-hidden="true" />
       <h1
         ref={headingRef}

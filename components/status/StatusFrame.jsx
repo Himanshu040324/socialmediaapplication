@@ -2,7 +2,7 @@
 export default function StatusFrame({ children }) {
   return (
     <div className="flex min-h-dvh flex-col bg-mv-bg">
-      <header className="px-5 py-10 font-[family-name:Syne,sans-serif] text-xl font-bold tracking-widest text-mv-accent">
+      <header className="px-5 py-10 text-xl font-bold tracking-widest text-mv-accent">
         sma
       </header>
       <main>{children}</main>

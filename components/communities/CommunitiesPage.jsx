@@ -22,7 +22,7 @@ export default function CommunitiesPage({ query, firstPage }) {
   const isEmpty = communities.length === 0 && !hasMore;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-8 font-[family-name:Syne,sans-serif] sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-9 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="mb-1.5 text-[28px] leading-tight font-bold tracking-[-0.03em] text-mv-text">

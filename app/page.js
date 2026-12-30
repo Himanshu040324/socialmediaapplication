@@ -1,4 +1,5 @@
 import { createClient } from "@/utils/supabase/server";
+import { DM_Sans, DM_Serif_Display } from "next/font/google";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import LegalLinks from "@/components/legal/LegalLinks";
@@ -12,6 +13,20 @@ import {
   ChevronRight,
   Hash,
 } from "lucide-react";
+
+// Only this page uses these two.
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
+  subsets: ["latin"],
+  fallback: ["sans-serif"],
+});
+const dmSerif = DM_Serif_Display({
+  variable: "--font-dm-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  fallback: ["serif"],
+});
 
 export const metadata = { title: "sma | Communities and conversations" };
 
@@ -28,25 +43,23 @@ export default async function LandingPage() {
 
   return (
     <div
-      className="min-h-screen overflow-x-hidden"
+      className={`${dmSans.variable} ${dmSerif.variable} min-h-screen overflow-x-hidden`}
       style={{
         background: "var(--mv-bg)",
         color: "var(--mv-text)",
       }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
-
         * {
           box-sizing: border-box;
         }
 
         .lp-body {
-          font-family: 'DM Sans', sans-serif;
+          font-family: var(--font-dm-sans);
         }
 
         .display {
-          font-family: 'DM Serif Display', serif;
+          font-family: var(--font-dm-serif);
         }
 
         /* Grain overlay */
