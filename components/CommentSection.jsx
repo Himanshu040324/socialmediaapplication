@@ -8,6 +8,7 @@ import ModMenu from "@/components/ModMenu";
 import DeleteCommentButton from "@/components/comments/DeleteCommentButton";
 import EditCommentForm from "@/components/comments/EditCommentForm";
 import ReportButton from "@/components/reports/ReportButton";
+import { getCommentAnchor, getIdsAbove } from "@/lib/commentLink";
 import { addComment, countComments } from "@/lib/comments";
 import { getUserVote } from "@/lib/votes";
 
@@ -15,6 +16,9 @@ const MAX_DEPTH = 6;
 
 const OWNER_BUTTON =
   "text-xs font-medium text-mv-dim hover:text-mv-accent transition-colors disabled:pointer-events-none disabled:opacity-40";
+
+// The border of the comment that the user came for.
+const LINKED = "border-mv-primary ring-1 ring-mv-primary/50";
 
 function Divider() {
   return <span className="text-mv-border text-xs select-none">|</span>;
@@ -33,10 +37,19 @@ function Replies({ replies, thread, depth }) {
 // ─── Single comment node (recursive) ─────────────────────────────────────────
 // `thread` is what every comment of the post shares. CommentSection makes it.
 function Comment({ comment, thread, depth = 0 }) {
-  const { userId, postId, communityId, communityName, isMod, canBan, readOnly } =
-    thread;
+  const {
+    userId,
+    postId,
+    communityId,
+    communityName,
+    isMod,
+    canBan,
+    readOnly,
+    linkedCommentId,
+  } = thread;
 
   const [collapsed, setCollapsed] = useState(false);
+  const [openedFor, setOpenedFor] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -51,8 +64,18 @@ function Comment({ comment, thread, depth = 0 }) {
   // Replies move to the right, less so on small screens. The deepest ones stay in line
   // with each other, or there would be no room left for their text.
   const isIndented = depth > 0 && depth <= MAX_DEPTH;
-  const wrapperClass = isIndented ? "mt-2.5 md:ml-5" : "mt-2.5";
+  // The margin for scrolling keeps the comment below the top bar when a link leads to it.
+  const wrapperClass = `mt-2.5 scroll-mt-18 ${isIndented ? "md:ml-5" : ""}`;
+  const anchor = getCommentAnchor(comment.id);
+  const isLinked = comment.id === linkedCommentId;
   const isOwn = comment.author_id === userId;
+
+  // A link to one of the replies opens the thread again. After that, the user can still
+  // close it.
+  if (openedFor !== linkedCommentId && thread.idsAboveLinked.has(comment.id)) {
+    setOpenedFor(linkedCommentId);
+    setCollapsed(false);
+  }
 
   async function handleReply(e) {
     e.preventDefault();
@@ -88,7 +111,7 @@ function Comment({ comment, thread, depth = 0 }) {
   // ── Placeholder for a deleted comment, or a removed one (non-mod view) ──────
   if (comment.deleted_at || (isRemoved && !isMod)) {
     return (
-      <div className={wrapperClass}>
+      <div id={anchor} className={wrapperClass}>
         <div className="flex gap-0 min-w-0">
           {isIndented && (
             <div className="w-4 shrink-0 flex justify-center md:mr-2 self-stretch">
@@ -96,7 +119,9 @@ function Comment({ comment, thread, depth = 0 }) {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="bg-mv-surface-2 border border-mv-border rounded-xl px-4 py-3">
+            <div
+              className={`bg-mv-surface-2 border rounded-xl px-4 py-3 ${isLinked ? LINKED : "border-mv-border"}`}
+            >
               <p className="text-xs text-mv-dim italic">
                 {comment.deleted_at ? "[deleted]" : "[comment removed by moderator]"}
               </p>
@@ -113,7 +138,7 @@ function Comment({ comment, thread, depth = 0 }) {
 
   // ── Full comment ───────────────────────────────────────────────────────────
   return (
-    <div className={wrapperClass}>
+    <div id={anchor} className={wrapperClass}>
       <div className="flex gap-0 min-w-0">
         {/* Thread line */}
         {isIndented && (
@@ -160,7 +185,7 @@ function Comment({ comment, thread, depth = 0 }) {
             ${
               isRemoved && isMod
                 ? "bg-mv-surface border-red-500/20 opacity-70"
-                : "bg-mv-surface border-mv-border"
+                : `bg-mv-surface ${isLinked ? LINKED : "border-mv-border"}`
             }`}
           >
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -401,7 +426,7 @@ function Comment({ comment, thread, depth = 0 }) {
 // `isMod` is for people who may remove comments, and `canBan` for those who may
 // also ban people from the community. `readOnly` hides everything that writes, for
 // people banned from the community and for deleted posts. They can still delete their
-// own comments.
+// own comments. `linkedCommentId` is the comment that the address leads to, or null.
 export default function CommentSection({
   postId,
   userId,
@@ -411,6 +436,7 @@ export default function CommentSection({
   isMod = false,
   canBan = false,
   readOnly = false,
+  linkedCommentId = null,
 }) {
   // The comments posted since the page was loaded. When it is loaded again, after an
   // edit or deletion, they are in `initialComments` too.
@@ -443,6 +469,8 @@ export default function CommentSection({
     isMod,
     canBan,
     readOnly,
+    linkedCommentId,
+    idsAboveLinked: getIdsAbove(comments, linkedCommentId),
     onAdded: handleAdded,
     onDeleted: handleDeleted,
   };

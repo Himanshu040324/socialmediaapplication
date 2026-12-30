@@ -109,7 +109,7 @@ import NotificationBell from "./NotificationBell";
 import SearchBar from "./SearchBar";
 
 // `menu` is the button that opens the sidebar on small screens.
-export default function Navbar({ userId, menu }) {
+export default function Navbar({ menu }) {
   return (
     <nav
       className="gap-2 px-3 md:gap-4 md:px-6"
@@ -155,7 +155,7 @@ export default function Navbar({ userId, menu }) {
           flexShrink: 0,
         }}
       >
-        <NotificationBell userId={userId} />
+        <NotificationBell />
       </div>
     </nav>
   );

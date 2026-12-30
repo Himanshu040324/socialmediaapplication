@@ -3,16 +3,19 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import CommentSection from "@/components/CommentSection";
 import BanNotice from "@/components/bans/BanNotice";
+import MissingCommentNotice from "@/components/comments/MissingCommentNotice";
 import DeletedPost from "@/components/posts/DeletedPost";
 import PostDetail from "@/components/posts/PostDetail";
 import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
+import { parseLinkedComment } from "@/lib/commentLink";
 import { countComments, getComments } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
 import { getPost } from "@/lib/posts";
 
-export default async function PostPage({ params }) {
+export default async function PostPage({ params, searchParams }) {
   const { id } = await params;
+  const linkedCommentId = parseLinkedComment(await searchParams);
   const supabase = await createClient();
 
   const user = await requireUser();
@@ -35,6 +38,8 @@ export default async function PostPage({ params }) {
   if (post.is_removed && !canRemove) redirect(`/c/${community.name}`);
 
   const comments = await getComments(supabase, post.id, user.id);
+  const isLinkBroken =
+    linkedCommentId !== null && !comments.some(({ id }) => id === linkedCommentId);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">
@@ -49,6 +54,8 @@ export default async function PostPage({ params }) {
         </svg>
         c/{community.name}
       </Link>
+
+      {isLinkBroken && <MissingCommentNotice commentId={linkedCommentId} />}
 
       {isBanned && <BanNotice communityName={community.name} reason={ban.reason} />}
 
@@ -84,6 +91,7 @@ export default async function PostPage({ params }) {
           isMod={canRemove}
           canBan={isMod}
           readOnly={isBanned || isDeleted}
+          linkedCommentId={linkedCommentId}
         />
       )}
     </div>

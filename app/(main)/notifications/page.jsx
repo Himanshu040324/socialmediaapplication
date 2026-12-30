@@ -1,22 +1,21 @@
 import { createClient } from '@/utils/supabase/server'
 import NotificationsClient from '@/components/NotificationsClient'
 import { requireUser } from '@/lib/auth'
-import { NOTIFICATION_COLUMNS, toNotification } from '@/lib/notifications'
+import { getFirstNotificationPage } from '@/lib/notifications'
+import { parseNotificationView } from '@/lib/notificationView'
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({ searchParams }) {
+  const user = await requireUser()
   const supabase = await createClient()
 
-  const user = await requireUser()
+  const { show } = await searchParams
+  const query = { userId: user.id, show: parseNotificationView(show) }
 
   // Fetch first page server-side for instant render
-  const { data } = await supabase
-    .from('notifications')
-    .select(NOTIFICATION_COLUMNS)
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(30)
-
-  const initial = (data ?? []).map(toNotification)
-
-  return <NotificationsClient userId={user.id} initialNotifications={initial} />
+  return (
+    <NotificationsClient
+      query={query}
+      firstPage={await getFirstNotificationPage(supabase, query)}
+    />
+  )
 }

@@ -11,11 +11,12 @@ create role service_role bypassrls;
 create role authenticator login noinherit;
 create role supabase_auth_admin login noinherit createrole;
 create role supabase_storage_admin login noinherit createrole;
+create role supabase_realtime_admin noinherit;
 
 grant anon, authenticated, service_role to authenticator;
 grant anon, authenticated, service_role to postgres with admin option;
--- Supabase lets `postgres` add rules to storage.objects in another way.
-grant supabase_storage_admin to postgres;
+-- Supabase lets `postgres` add rules to storage.objects and realtime.messages in another way.
+grant supabase_storage_admin, supabase_realtime_admin to postgres;
 
 do $$
 begin
@@ -133,6 +134,46 @@ $$;
 
 reset role;
 
--- Realtime: starts without tables.
+-- Realtime: its publication starts without tables. The database sends a message by adding a
+-- row to `messages`, and the rules of that table decide who may listen to which channel.
 create publication supabase_realtime;
 alter publication supabase_realtime owner to postgres;
+
+create schema realtime;
+grant usage on schema realtime to postgres, anon, authenticated, service_role;
+grant all on schema realtime to supabase_realtime_admin;
+
+set role supabase_realtime_admin;
+
+create table realtime.messages (
+  topic text not null,
+  extension text not null,
+  payload jsonb,
+  event text,
+  private boolean default false,
+  updated_at timestamp not null default timezone('utc', clock_timestamp()),
+  inserted_at timestamp not null default timezone('utc', clock_timestamp()),
+  id uuid not null default gen_random_uuid(),
+  primary key (id, inserted_at)
+);
+
+alter table realtime.messages enable row level security;
+grant all on realtime.messages to postgres;
+grant select, insert, update on realtime.messages to anon, authenticated, service_role;
+
+create function realtime.topic() returns text language sql stable as $$
+  select nullif(current_setting('realtime.topic', true), '');
+$$;
+
+-- Like the real one, it never stops the change that the message is about.
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+returns void language plpgsql as $$
+begin
+  insert into realtime.messages (payload, event, topic, private, extension)
+  values (payload, event, topic, private, 'broadcast');
+exception when others then
+  raise warning 'WarnSendingBroadcastMessage: %', sqlerrm;
+end;
+$$;
+
+reset role;
