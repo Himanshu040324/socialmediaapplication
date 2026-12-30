@@ -1,147 +1,24 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { createClient } from '@/utils/supabase/client'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { NOTIFICATION_COLUMNS, toNotification } from '@/lib/notifications'
+import NotificationRow from '@/components/notifications/NotificationRow'
+import { useNotifications } from '@/components/notifications/NotificationsProvider'
+import { NOTIFICATIONS_PATH } from '@/lib/notificationView'
 
-function timeAgo(dateStr) {
-  const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000)
-  if (seconds < 60) return `${seconds}s ago`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
-  return `${Math.floor(seconds / 86400)}d ago`
-}
-
-const ICONS = {
-  post_upvote: (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <path d="M7 2L13 9H1L7 2Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="currentColor" />
-    </svg>
-  ),
-  post_comment: (
-    <svg width="14" height="14" viewBox="0 0 13 13" fill="none">
-      <path d="M1 1h11v8H7.5L5 12V9H1V1z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
-    </svg>
-  ),
-  comment_reply: (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <path d="M2 4h10M2 4l3-3M2 4l3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 10H2M12 10l-3-3M12 10l-3 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-  mention: (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="7" cy="7" r="2" stroke="currentColor" strokeWidth="1.2" />
-    </svg>
-  ),
-}
-
-const COLORS = {
-  post_upvote:    'text-mv-primary bg-mv-primary/10',
-  post_comment:   'text-mv-accent bg-mv-accent/10',
-  comment_reply:  'text-mv-muted bg-mv-surface-2',
-  mention:        'text-mv-pink bg-mv-pink/10',
-}
-
-function notificationText(n) {
-  const actor = n.actor_name ?? 'deleted'
-  switch (n.type) {
-    case 'post_upvote':   return 'Someone upvoted your post'
-    case 'post_comment':  return <><span className="font-semibold text-mv-text">u/{actor}</span> commented on your post</>
-    case 'comment_reply': return <><span className="font-semibold text-mv-text">u/{actor}</span> replied to your comment</>
-    case 'mention':       return <><span className="font-semibold text-mv-text">u/{actor}</span> mentioned you in a comment</>
-    default:              return 'New notification'
-  }
-}
-
-function notificationHref(n) {
-  if (n.post_id && n.comment_id) return `/post/${n.post_id}#comment-${n.comment_id}`
-  if (n.post_id) return `/post/${n.post_id}`
-  return '/notifications'
-}
-
-// ─── Single notification row (shared by dropdown + page) ─────────────────────
-export function NotificationRow({ n, onRead, compact = false }) {
-  return (
-    <Link
-      href={notificationHref(n)}
-      onClick={() => !n.is_read && onRead(n.id)}
-      className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-mv-surface-2 
-        ${!n.is_read ? 'bg-mv-surface-2/60' : ''}
-        ${compact ? 'py-2.5' : 'py-3'}`}
-    >
-      {/* Type icon */}
-      <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${COLORS[n.type] ?? 'text-mv-dim bg-mv-surface-2'}`}>
-        {ICONS[n.type]}
-      </div>
-
-      {/* Text */}
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-mv-muted leading-relaxed">
-          {notificationText(n)}
-        </p>
-        {!compact && n.post_title && (
-          <p className="text-xs text-mv-dim mt-0.5 truncate">"{n.post_title}"</p>
-        )}
-        <p className="text-xs text-mv-dim mt-0.5">{timeAgo(n.created_at)}</p>
-      </div>
-
-      {/* Unread dot */}
-      {!n.is_read && (
-        <div className="w-2 h-2 rounded-full bg-mv-primary shrink-0 mt-1.5" />
-      )}
-    </Link>
-  )
+// What the list says when it has no notifications to show, by the status of
+// useNotificationCenter.
+const EMPTY_TEXTS = {
+  loading: 'Loading…',
+  error: 'Could not load your notifications. Check your connection and try again.',
+  ready: 'No notifications yet',
 }
 
 // ─── Bell button + dropdown ───────────────────────────────────────────────────
-export default function NotificationBell({ userId }) {
-  const [notifications, setNotifications] = useState([])
-  const [open, setOpen]                   = useState(false)
-  const dropdownRef                       = useRef(null)
-  const supabase                          = createClient()
-  const router                            = useRouter()
-
-  const unreadCount = notifications.filter(n => !n.is_read).length
-
-  // ── Fetch latest 20 notifications ───────────────────────────────────────
-  const fetchNotifications = useCallback(async () => {
-    const { data } = await supabase
-      .from('notifications')
-      .select(NOTIFICATION_COLUMNS)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(20)
-
-    setNotifications((data ?? []).map(toNotification))
-  }, [userId])
-
-  useEffect(() => { fetchNotifications() }, [fetchNotifications])
-
-  // ── Supabase Realtime subscription ──────────────────────────────────────
-  useEffect(() => {
-    const channel = supabase
-      .channel('notifications-bell')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          // Fetch full row (with joined profiles/posts) instead of using raw payload
-          fetchNotifications()
-        }
-      )
-      .subscribe()
-
-    return () => { supabase.removeChannel(channel) }
-  }, [userId, fetchNotifications])
+export default function NotificationBell() {
+  const { newest, unreadCount, status, load, markAllRead } = useNotifications()
+  const [open, setOpen] = useState(false)
+  const dropdownRef     = useRef(null)
 
   // ── Close dropdown on outside click ─────────────────────────────────────
   useEffect(() => {
@@ -154,20 +31,9 @@ export default function NotificationBell({ userId }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // ── Mark single notification as read ────────────────────────────────────
-  async function markRead(id) {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n))
-    await supabase.from('notifications').update({ is_read: true }).eq('id', id)
-  }
-
-  // ── Mark all as read ─────────────────────────────────────────────────────
-  async function markAllRead() {
-    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
-    await supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .eq('user_id', userId)
-      .eq('is_read', false)
+  function handleToggle() {
+    if (!open) load()
+    setOpen(!open)
   }
 
   return (
@@ -176,10 +42,11 @@ export default function NotificationBell({ userId }) {
 
       {/* Bell button */}
       <button
-        onClick={() => setOpen(prev => !prev)}
+        onClick={handleToggle}
         className={`relative w-8 h-8 flex items-center justify-center rounded-xl transition-colors
           ${open ? 'bg-mv-surface-2 text-mv-text' : 'text-mv-dim hover:text-mv-text hover:bg-mv-surface-2'}`}
-        aria-label="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-expanded={open}
       >
         <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
           <path
@@ -216,7 +83,7 @@ export default function NotificationBell({ userId }) {
                 </button>
               )}
               <Link
-                href="/notifications"
+                href={NOTIFICATIONS_PATH}
                 onClick={() => setOpen(false)}
                 className="text-xs text-mv-dim hover:text-mv-muted transition-colors"
               >
@@ -227,16 +94,16 @@ export default function NotificationBell({ userId }) {
 
           {/* List */}
           <div className="max-h-[min(24rem,calc(100dvh-8rem))] overflow-y-auto divide-y divide-mv-border">
-            {notifications.length === 0 ? (
-              <div className="py-10 text-center">
-                <p className="text-xs text-mv-dim">No notifications yet</p>
+            {newest.length === 0 ? (
+              <div className="px-4 py-10 text-center">
+                <p className="text-xs text-mv-dim">{EMPTY_TEXTS[status]}</p>
               </div>
             ) : (
-              notifications.slice(0, 8).map(n => (
+              newest.map((notification) => (
                 <NotificationRow
-                  key={n.id}
-                  n={n}
-                  onRead={markRead}
+                  key={notification.id}
+                  notification={notification}
+                  onOpen={() => setOpen(false)}
                   compact
                 />
               ))

@@ -63,6 +63,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Notifications:</strong> who commented on your post, replied to you
           or mentioned you, and that someone upvoted your post.
+          For each one, a message without content tells your open pages to load it. It has
+          the random number of your account and is deleted after about three days.
         </li>
         <li>
           <strong>Safety:</strong> bans with their reasons, and the times of your
