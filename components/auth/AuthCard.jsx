@@ -1,15 +1,5 @@
 import FieldStyles from "@/components/auth/FieldStyles";
-
-// Fixed instead of random, so the server and the browser draw the same dots.
-const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
-  left: `${(i * 37 + 9) % 100}%`,
-  top: `${(i * 61 + 17) % 100}%`,
-  animationDelay: `${(i * 3) % 8}s`,
-  animationDuration: `${6 + ((i * 5) % 7)}s`,
-  width: `${1 + (i % 3)}px`,
-  height: `${1 + (i % 3)}px`,
-  opacity: (15 + (i % 5) * 6) / 100,
-}));
+import Particles from "@/components/auth/Particles";
 
 // The full-page card for account forms.
 export default function AuthCard({ title, subtitle, children }) {
@@ -19,9 +9,7 @@ export default function AuthCard({ title, subtitle, children }) {
       <div className="bg-orb orb-1" aria-hidden="true" />
       <div className="bg-orb orb-2" aria-hidden="true" />
 
-      {PARTICLES.map((style, i) => (
-        <span key={i} className="particle" style={style} aria-hidden="true" />
-      ))}
+      <Particles />
 
       <main className="login-card">
         {/* Logo */}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import ContentLink from '@/components/navigation/ContentLink'
 import { useRouter } from 'next/navigation'
@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation'
 const DEBOUNCE_MS = 300
 const MIN_CHARS   = 2
 const MAX_RESULTS = 5
+
+const NO_RESULTS = { posts: [], communities: [] }
 
 // ─── Highlight matching substring ────────────────────────────────────────────
 function Highlight({ text, query }) {
@@ -25,7 +27,7 @@ function Highlight({ text, query }) {
 
 export default function SearchBar() {
   const [query,    setQuery]    = useState('')
-  const [results,  setResults]  = useState({ posts: [], communities: [] })
+  const [results,  setResults]  = useState(NO_RESULTS)
   const [loading,  setLoading]  = useState(false)
   const [open,     setOpen]     = useState(false)
   const [focused,  setFocused]  = useState(-1) // keyboard nav index
@@ -33,7 +35,7 @@ export default function SearchBar() {
   const inputRef    = useRef(null)
   const dropdownRef = useRef(null)
   const timerRef    = useRef(null)
-  const supabase    = createClient()
+  const requestRef  = useRef(null)
   const router      = useRouter()
 
   // Flat list of all navigable items for keyboard nav
@@ -43,14 +45,8 @@ export default function SearchBar() {
   ]
 
   // ── Debounced search ──────────────────────────────────────────────────
-  const search = useCallback(async (q) => {
-    if (q.length < MIN_CHARS) {
-      setResults({ posts: [], communities: [] })
-      setOpen(false)
-      setLoading(false)
-      return
-    }
-
+  async function search(q, signal) {
+    const supabase = createClient()
     setLoading(true)
 
     const [{ data: communities }, { data: posts }] = await Promise.all([
@@ -58,7 +54,8 @@ export default function SearchBar() {
         .from('communities')
         .select('id, name, description')
         .ilike('name', `%${q}%`)
-        .limit(MAX_RESULTS),
+        .limit(MAX_RESULTS)
+        .abortSignal(signal),
 
       supabase
         .from('readable_posts')
@@ -69,8 +66,12 @@ export default function SearchBar() {
         .ilike('title', `%${q}%`)
         .eq('is_removed', false)
         .is('deleted_at', null)
-        .limit(MAX_RESULTS),
+        .limit(MAX_RESULTS)
+        .abortSignal(signal),
     ])
+
+    // Something else was typed in the meantime.
+    if (signal.aborted) return
 
     setResults({
       communities: communities ?? [],
@@ -79,18 +80,31 @@ export default function SearchBar() {
     setLoading(false)
     setOpen(true)
     setFocused(-1)
-  }, [])
+  }
 
-  useEffect(() => {
+  // Stops the search that is waiting or running.
+  function stopSearch() {
     clearTimeout(timerRef.current)
-    if (query.length < MIN_CHARS) {
-      setResults({ posts: [], communities: [] })
+    requestRef.current?.abort()
+  }
+
+  function changeQuery(q) {
+    setQuery(q)
+    stopSearch()
+
+    if (q.length < MIN_CHARS) {
+      setResults(NO_RESULTS)
       setOpen(false)
+      setLoading(false)
       return
     }
-    timerRef.current = setTimeout(() => search(query), DEBOUNCE_MS)
-    return () => clearTimeout(timerRef.current)
-  }, [query, search])
+
+    const request = new AbortController()
+    requestRef.current = request
+    timerRef.current = setTimeout(() => search(q, request.signal), DEBOUNCE_MS)
+  }
+
+  useEffect(() => stopSearch, [])
 
   // ── Close on outside click ────────────────────────────────────────────
   useEffect(() => {
@@ -120,8 +134,7 @@ export default function SearchBar() {
       e.preventDefault()
       if (focused >= 0 && allItems[focused]) {
         router.push(allItems[focused].href)
-        setOpen(false)
-        setQuery('')
+        changeQuery('')
         inputRef.current?.blur()
       }
     } else if (e.key === 'Escape') {
@@ -131,8 +144,7 @@ export default function SearchBar() {
   }
 
   function handleSelect() {
-    setOpen(false)
-    setQuery('')
+    changeQuery('')
   }
 
   const hasResults = results.communities.length > 0 || results.posts.length > 0
@@ -162,7 +174,7 @@ export default function SearchBar() {
           ref={inputRef}
           type="text"
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={e => changeQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => { if (hasResults) setOpen(true) }}
           placeholder="Search posts, communities…"
@@ -172,7 +184,7 @@ export default function SearchBar() {
         {/* Clear button */}
         {query && (
           <button
-            onClick={() => { setQuery(''); setOpen(false); inputRef.current?.focus() }}
+            onClick={() => { changeQuery(''); inputRef.current?.focus() }}
             className="shrink-0 text-mv-dim hover:text-mv-muted transition-colors"
           >
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
@@ -190,7 +202,7 @@ export default function SearchBar() {
         >
           {!hasResults ? (
             <div className="px-4 py-6 text-center">
-              <p className="text-xs text-mv-dim">No results for <span className="text-mv-muted font-medium">"{query}"</span></p>
+              <p className="text-xs text-mv-dim">No results for <span className="text-mv-muted font-medium">&quot;{query}&quot;</span></p>
             </div>
           ) : (
             <>

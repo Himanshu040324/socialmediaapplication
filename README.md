@@ -52,7 +52,6 @@ socialmediaapplication/
 ├── lib/              # Utility functions and helpers
 ├── utils/supabase/   # Supabase client setup (SSR + browser)
 ├── supabase/         # Supabase config and migrations
-├── public/           # Static assets
 ├── components.json   # Shadcn UI config
 └── next.config.mjs   # Next.js configuration
 ```
@@ -85,7 +84,7 @@ Create a `.env.local` file in the root directory:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_supabase_publishable_key
 ```
 
 You can find these values in your Supabase project dashboard under **Settings → API**.
