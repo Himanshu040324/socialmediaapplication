@@ -1,19 +1,28 @@
 import { createClient } from "@/utils/supabase/server";
-import { redirect } from "next/navigation";
-import Link from "next/link";
 import CommentSection from "@/components/CommentSection";
 import BanNotice from "@/components/bans/BanNotice";
 import BlockedNotice from "@/components/blocks/BlockedNotice";
 import MissingCommentNotice from "@/components/comments/MissingCommentNotice";
+import ContentLink from "@/components/navigation/ContentLink";
 import DeletedPost from "@/components/posts/DeletedPost";
 import PostDetail from "@/components/posts/PostDetail";
-import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
 import { parseLinkedComment } from "@/lib/commentLink";
 import { countComments, getComments } from "@/lib/comments";
-import { getCommunityBan } from "@/lib/communityBans";
-import { isModerator } from "@/lib/moderators";
-import { getBlockedPost, getPost } from "@/lib/posts";
+import { openPost } from "@/lib/openPages";
+import { getUserTitle } from "@/lib/pageTitle";
+
+// Only what the page shows too.
+function getPostTitle(post) {
+  if (post.deleted_at) return "Deleted post";
+  if (post.isHidden) return "Post by someone you blocked";
+  return getUserTitle(post.title);
+}
+
+export async function generateMetadata({ params }) {
+  const { post } = await openPost((await params).id);
+  return { title: getPostTitle(post) };
+}
 
 export default async function PostPage({ params, searchParams }) {
   const { id } = await params;
@@ -22,25 +31,12 @@ export default async function PostPage({ params, searchParams }) {
 
   const user = await requireUser();
 
-  const post =
-    (await getPost(supabase, id, user.id)) ??
-    (await getBlockedPost(supabase, id, user.id));
-  if (!post) redirect("/feed");
-
+  const { post, isMod, canRemove, ban } = await openPost(id);
   const { community } = post;
   const isDeleted     = post.deleted_at !== null
   // Without its content, because the user has blocked the author.
   const isHidden      = post.isHidden === true
-  // A banned person can still read the post.
-  const [isMod, { isAdmin }, ban] = await Promise.all([
-    isModerator(supabase, community.id),
-    getAdminAccess(),
-    getCommunityBan(supabase, community.id, user.id),
-  ]);
-  const canRemove     = isMod || isAdmin
   const isBanned      = ban !== null
-
-  if (post.is_removed && !canRemove) redirect(`/c/${community.name}`);
 
   const comments = await getComments(supabase, post.id, user.id);
   const isLinkBroken =
@@ -50,7 +46,7 @@ export default async function PostPage({ params, searchParams }) {
     <div className="max-w-3xl mx-auto px-4 py-8 font-sans">
 
       {/* Back link */}
-      <Link
+      <ContentLink
         href={`/c/${community.name}`}
         className="inline-flex items-center gap-2 text-mv-muted text-sm font-medium mb-6 hover:text-mv-text transition-colors"
       >
@@ -58,7 +54,7 @@ export default async function PostPage({ params, searchParams }) {
           <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
         c/{community.name}
-      </Link>
+      </ContentLink>
 
       {isLinkBroken && <MissingCommentNotice commentId={linkedCommentId} />}
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import FlairBadge from "@/components/FlairBadge";
+import ContentLink from "@/components/navigation/ContentLink";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
 import PersonMenuButton from "@/components/blocks/PersonMenuButton";
@@ -47,12 +47,12 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
           <div
             className={`flex items-center gap-2 flex-wrap mb-3 ${hasPersonMenu ? "pr-7" : ""}`}
           >
-            <Link
+            <ContentLink
               href={`/c/${post.community.name}`}
               className="text-xs font-bold text-mv-text hover:text-mv-accent transition-colors"
             >
               c/{post.community.name}
-            </Link>
+            </ContentLink>
             <Dot />
             <span className="text-xs text-mv-dim">
               Posted by{" "}

@@ -2,8 +2,12 @@ import { createClient } from "@/utils/supabase/server";
 import StatsPage from "@/components/StatsPage";
 import { requireUser } from "@/lib/auth";
 
+export const metadata = { title: "Stats" };
+
 export const revalidate = 300; // recompute every 5 minutes
 
+// When one of the requests fails, `throwOnError` opens the error page, instead of a page with
+// empty lists and zeros that aren't true.
 export default async function StatsRoute() {
   const supabase = await createClient();
 
@@ -31,7 +35,8 @@ export default async function StatsRoute() {
     .gte("created_at", day7ago)
     .eq("is_removed", false)
     .is("deleted_at", null)
-    .is("comments.deleted_at", null);
+    .is("comments.deleted_at", null)
+    .throwOnError();
 
   // Group by community
   const communityMap = {};
@@ -64,7 +69,8 @@ export default async function StatsRoute() {
     const { data: memberships } = await supabase
       .from("community_members")
       .select("community_id")
-      .in("community_id", topCommunityIds);
+      .in("community_id", topCommunityIds)
+      .throwOnError();
 
     for (const m of memberships ?? []) {
       memberCounts[m.community_id] = (memberCounts[m.community_id] ?? 0) + 1;
@@ -100,7 +106,8 @@ export default async function StatsRoute() {
     .eq("is_removed", false)
     .eq("author_is_blocked", false)
     .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .throwOnError();
 
   const topPostsToday = (todayPosts ?? [])
     .map((p) => ({
@@ -130,7 +137,8 @@ export default async function StatsRoute() {
     `,
     )
     .gte("created_at", today0h)
-    .eq("is_removed", false);
+    .eq("is_removed", false)
+    .throwOnError();
 
   // Also count karma from comments created today
   const { data: todayComments } = await supabase
@@ -142,7 +150,8 @@ export default async function StatsRoute() {
     `,
     )
     .gte("created_at", today0h)
-    .eq("is_removed", false);
+    .eq("is_removed", false)
+    .throwOnError();
 
   const karmaMap = {};
 
@@ -187,17 +196,23 @@ export default async function StatsRoute() {
       .from("posts")
       .select("id", { count: "exact", head: true })
       .eq("is_removed", false)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .throwOnError(),
     supabase
       .from("public_profiles")
-      .select("*", { count: "exact", head: true }),
-    supabase.from("communities").select("*", { count: "exact", head: true }),
+      .select("*", { count: "exact", head: true })
+      .throwOnError(),
+    supabase
+      .from("communities")
+      .select("*", { count: "exact", head: true })
+      .throwOnError(),
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
       .gte("created_at", today0h)
       .eq("is_removed", false)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .throwOnError(),
   ]);
 
   const siteStats = {

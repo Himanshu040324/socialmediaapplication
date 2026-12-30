@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getFirstBlockedPage } from "@/lib/blocks";
 import { createClient } from "@/utils/supabase/server";
 
-export const metadata = { title: "Blocked people | sma" };
+export const metadata = { title: "Blocked people" };
 
 export default async function BlockedPeoplePage() {
   const user = await requireUser();

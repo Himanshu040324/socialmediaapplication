@@ -2,7 +2,12 @@ import { createClient } from '@/utils/supabase/server'
 import NotificationsClient from '@/components/NotificationsClient'
 import { requireUser } from '@/lib/auth'
 import { getFirstNotificationPage } from '@/lib/notifications'
-import { parseNotificationView } from '@/lib/notificationView'
+import { getNotificationsTitle, parseNotificationView } from '@/lib/notificationView'
+
+export async function generateMetadata({ searchParams }) {
+  const { show } = await searchParams
+  return { title: getNotificationsTitle(parseNotificationView(show)) }
+}
 
 export default async function NotificationsPage({ searchParams }) {
   const user = await requireUser()

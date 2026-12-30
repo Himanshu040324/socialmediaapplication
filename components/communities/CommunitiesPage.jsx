@@ -5,23 +5,20 @@ import { Plus } from "lucide-react";
 import CommunitiesEmptyState from "@/components/communities/CommunitiesEmptyState";
 import CommunityCard from "@/components/communities/CommunityCard";
 import LoadMore from "@/components/posts/LoadMore";
+import { getCommunitiesTitle } from "@/lib/communityView";
 import { TRENDING_DAYS } from "@/lib/trending";
 import { useCommunities } from "@/lib/useCommunities";
 
-// What the page says for each list (see lib/communityView.js).
-const HEADERS = {
-  name: { title: "Communities", text: "Every community, from A to Z." },
-  top: {
-    title: "Trending communities",
-    text: `Ranked by how many people posted or commented there in the last ${TRENDING_DAYS} days.`,
-  },
-  new: { title: "New communities", text: "Every community, the newest first." },
+// What the page says below the title of each list.
+const TEXTS = {
+  name: "Every community, from A to Z.",
+  top: `Ranked by how many people posted or commented there in the last ${TRENDING_DAYS} days.`,
+  new: "Every community, the newest first.",
 };
 
 // `query` and `firstPage` are for useCommunities.
 export default function CommunitiesPage({ query, firstPage }) {
   const { communities, hasMore, status, loadMore } = useCommunities({ query, firstPage });
-  const { title, text } = HEADERS[query.sort];
   const isEmpty = communities.length === 0 && !hasMore;
 
   return (
@@ -29,9 +26,9 @@ export default function CommunitiesPage({ query, firstPage }) {
       <div className="mb-9 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="mb-1.5 text-[28px] leading-tight font-bold tracking-[-0.03em] text-mv-text">
-            {title}
+            {getCommunitiesTitle(query.sort)}
           </h1>
-          <p className="text-sm text-mv-muted">{text}</p>
+          <p className="text-sm text-mv-muted">{TEXTS[query.sort]}</p>
         </div>
         <Link
           href="/communities/create"

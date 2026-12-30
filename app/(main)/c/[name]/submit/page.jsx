@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { getPostableCommunities } from "@/lib/memberships";
 import { createClient } from "@/utils/supabase/server";
 
+export const metadata = { title: "Create a post" };
+
 // The same page as /submit, with this community already chosen.
 export default async function CommunitySubmitPage({ params }) {
   const { name } = await params;

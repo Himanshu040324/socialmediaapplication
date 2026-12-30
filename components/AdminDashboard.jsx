@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
 import {
   adminRemovePost,
   adminRestorePost,
@@ -11,6 +10,7 @@ import {
 } from '@/actions/adminActions'
 import BanReasonForm from '@/components/bans/BanReasonForm'
 import ErrorToast from '@/components/ErrorToast'
+import ContentLink from '@/components/navigation/ContentLink'
 import ReportList from '@/components/reports/ReportList'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -337,9 +337,9 @@ function CommunitiesTab({ communities: initialCommunities }) {
                     : c.name[0].toUpperCase()
                   }
                 </div>
-                <Link href={`/c/${c.name}`} style={{ fontWeight: 600, color: 'var(--mv-accent)', fontSize: '12px', textDecoration: 'none' }}>
+                <ContentLink href={`/c/${c.name}`} style={{ fontWeight: 600, color: 'var(--mv-accent)', fontSize: '12px', textDecoration: 'none' }}>
                   c/{c.name}
-                </Link>
+                </ContentLink>
               </div>
             </Td>
             <Td muted>u/{c.profiles?.username ?? 'deleted'}</Td>
@@ -420,12 +420,12 @@ function PostsTab({ posts: initialPosts }) {
           {filtered.map(post => (
             <tr key={post.id} style={{ background: post.is_removed ? 'rgba(248,113,113,0.04)' : 'var(--mv-surface)' }}>
               <Td>
-                <Link
+                <ContentLink
                   href={`/post/${post.id}`}
                   style={{ color: 'var(--mv-text)', fontWeight: 600, fontSize: '12px', textDecoration: 'none', maxWidth: '220px', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
                   {post.title}
-                </Link>
+                </ContentLink>
               </Td>
               <Td muted>u/{post.author}</Td>
               <Td muted>c/{post.community}</Td>

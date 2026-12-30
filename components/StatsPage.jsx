@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import FlairBadge from '@/components/FlairBadge'
+import ContentLink from '@/components/navigation/ContentLink'
 
 function timeAgo(dateStr) {
   const seconds = Math.floor((new Date() - new Date(dateStr)) / 1000)
@@ -76,7 +76,7 @@ function CommunityRow({ community }) {
   const barWidth = Math.max(8, (community.activityScore / (community.activityScore + 20)) * 100)
 
   return (
-    <Link href={`/c/${community.name}`} style={{ textDecoration: 'none' }}>
+    <ContentLink href={`/c/${community.name}`} style={{ textDecoration: 'none' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: '12px',
         padding: '10px 14px', borderRadius: '12px',
@@ -132,7 +132,7 @@ function CommunityRow({ community }) {
           </span>
         </div>
       </div>
-    </Link>
+    </ContentLink>
   )
 }
 
@@ -141,7 +141,7 @@ function PostRow({ post, rank }) {
   const { color, label } = rankStyle(rank)
 
   return (
-    <Link href={`/post/${post.id}`} style={{ textDecoration: 'none' }}>
+    <ContentLink href={`/post/${post.id}`} style={{ textDecoration: 'none' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: '12px',
         padding: '10px 14px', borderRadius: '12px',
@@ -193,7 +193,7 @@ function PostRow({ post, rank }) {
           <span style={{ fontSize: '11px', color: 'var(--mv-dim)' }}>{post.commentCount}</span>
         </div>
       </div>
-    </Link>
+    </ContentLink>
   )
 }
 
@@ -202,7 +202,7 @@ function KarmaRow({ user }) {
   const { label, color } = rankStyle(user.rank)
 
   return (
-    <Link href={`/u/${user.username}`} style={{ textDecoration: 'none' }}>
+    <ContentLink href={`/u/${user.username}`} style={{ textDecoration: 'none' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: '12px',
         padding: '10px 14px', borderRadius: '12px',
@@ -254,7 +254,7 @@ function KarmaRow({ user }) {
           </span>
         </div>
       </div>
-    </Link>
+    </ContentLink>
   )
 }
 

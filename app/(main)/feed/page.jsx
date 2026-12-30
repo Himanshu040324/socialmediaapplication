@@ -5,6 +5,8 @@ import { parseFeedView } from "@/lib/feedView";
 import { hasJoinedCommunities } from "@/lib/memberships";
 import { createClient } from "@/utils/supabase/server";
 
+export const metadata = { title: "Feed" };
+
 export default async function FeedPage({ searchParams }) {
   const user = await requireUser();
   const supabase = await createClient();

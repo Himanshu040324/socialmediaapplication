@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import FlairBadge from "@/components/FlairBadge";
+import ContentLink from "@/components/navigation/ContentLink";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
 import PersonMenuButton from "@/components/blocks/PersonMenuButton";
@@ -88,13 +88,13 @@ function OpenPost({
         >
           {showCommunity && (
             <>
-              <Link
+              <ContentLink
                 href={`/c/${post.communityName}`}
                 onClick={(e) => e.stopPropagation()}
                 className="text-xs font-bold text-mv-text hover:text-mv-accent transition-colors"
               >
                 c/{post.communityName}
-              </Link>
+              </ContentLink>
               <Dot />
             </>
           )}

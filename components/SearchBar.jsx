@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
+import ContentLink from '@/components/navigation/ContentLink'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 
 const DEBOUNCE_MS = 300
 const MIN_CHARS   = 2
@@ -204,7 +204,7 @@ export default function SearchBar() {
                     const isFocused = focused === itemIndex
                     const currentIndex = itemIndex++
                     return (
-                      <Link
+                      <ContentLink
                         key={c.id}
                         href={`/c/${c.name}`}
                         onClick={handleSelect}
@@ -227,7 +227,7 @@ export default function SearchBar() {
                             <p className="text-xs text-mv-dim truncate mt-0.5">{c.description}</p>
                           )}
                         </div>
-                      </Link>
+                      </ContentLink>
                     )
                   })}
                 </div>
@@ -243,7 +243,7 @@ export default function SearchBar() {
                     const isFocused = focused === itemIndex
                     const currentIndex = itemIndex++
                     return (
-                      <Link
+                      <ContentLink
                         key={p.id}
                         href={`/post/${p.id}`}
                         onClick={handleSelect}
@@ -279,7 +279,7 @@ export default function SearchBar() {
                             <p className="text-xs text-mv-dim mt-0.5">c/{p.communities.name}</p>
                           )}
                         </div>
-                      </Link>
+                      </ContentLink>
                     )
                   })}
                 </div>

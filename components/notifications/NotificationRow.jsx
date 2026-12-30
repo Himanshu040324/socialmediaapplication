@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import ContentLink from "@/components/navigation/ContentLink";
 import { useNotifications } from "@/components/notifications/NotificationsProvider";
 import TimeAgo from "@/components/TimeAgo";
 import { scrollToOpenComment } from "@/lib/commentLink";
@@ -85,7 +85,7 @@ export default function NotificationRow({ notification, compact = false, onOpen 
   }
 
   return (
-    <Link
+    <ContentLink
       href={getNotificationHref(notification)}
       onClick={handleClick}
       className={`flex items-start gap-3 px-4 transition-colors hover:bg-mv-surface-2
@@ -118,6 +118,6 @@ export default function NotificationRow({ notification, compact = false, onOpen 
           <span className="sr-only">Unread</span>
         </div>
       )}
-    </Link>
+    </ContentLink>
   );
 }

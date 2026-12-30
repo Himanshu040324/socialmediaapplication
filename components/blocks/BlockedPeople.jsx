@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import UnblockButton from "@/components/blocks/UnblockButton";
+import ContentLink from "@/components/navigation/ContentLink";
 import LoadMore from "@/components/posts/LoadMore";
 import { getBlockedPage } from "@/lib/blocks";
 import { usePagedList } from "@/lib/usePagedList";
@@ -23,12 +23,12 @@ function EmptyState() {
 function PersonRow({ person, onUnblocked }) {
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3">
-      <Link
+      <ContentLink
         href={`/u/${person.name}`}
         className="min-w-0 text-sm font-semibold text-mv-accent transition-colors wrap-anywhere hover:text-mv-text"
       >
         u/{person.name}
-      </Link>
+      </ContentLink>
       <UnblockButton person={person} onUnblocked={onUnblocked} />
     </li>
   );
