@@ -6,6 +6,8 @@ import { getResendWait } from "@/lib/passwordReset";
 const INVALID_LINK_MESSAGE =
   "That reset link has expired or was already used. Enter your email to get a new one.";
 
+export const metadata = { title: "Forgot your password?" };
+
 // Signed-in people can open this too. They may have forgotten their password on a
 // device that still remembers them.
 export default async function ForgotPasswordPage({ searchParams }) {

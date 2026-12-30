@@ -2,7 +2,7 @@ import Link from "next/link";
 import LegalPage from "@/components/legal/LegalPage";
 
 export const metadata = {
-  title: "Terms of Service | sma",
+  title: "Terms of Service",
   description: "The rules for using sma.",
 };
 

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getFirstFeedPage } from "@/lib/feed";
 import { createClient } from "@/utils/supabase/server";
 
-export const metadata = { title: "Bookmarks | sma" };
+export const metadata = { title: "Bookmarks" };
 
 export default async function BookmarksPageRoute() {
   const user = await requireUser();

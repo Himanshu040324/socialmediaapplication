@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ContentLink from "@/components/navigation/ContentLink";
 import TimeAgo from "@/components/TimeAgo";
 
 const REASONS = {
@@ -27,12 +27,12 @@ export default function UnavailablePost({ post, banner, bookmarkButton }) {
       <div className="p-4">
         {!post.isHidden && (
           <p className="mb-2 text-xs text-mv-dim">
-            <Link
+            <ContentLink
               href={`/c/${post.communityName}`}
               className="font-bold text-mv-text hover:text-mv-accent transition-colors"
             >
               c/{post.communityName}
-            </Link>{" "}
+            </ContentLink>{" "}
             · <TimeAgo date={post.created_at} />
           </p>
         )}
@@ -43,12 +43,12 @@ export default function UnavailablePost({ post, banner, bookmarkButton }) {
 
         <div className="flex items-center gap-4">
           {post.deleted_at && post.commentCount > 0 && (
-            <Link
+            <ContentLink
               href={`/post/${post.id}`}
               className="text-xs font-medium text-mv-muted hover:text-mv-accent transition-colors"
             >
               See the comments
-            </Link>
+            </ContentLink>
           )}
           {bookmarkButton}
         </div>

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Users } from "lucide-react";
+import ContentLink from "@/components/navigation/ContentLink";
 
 // The first cards appear one after the other, and all others at once.
 const STAGGERED_CARDS = 8;
@@ -41,9 +41,9 @@ export default function CommunityCard({ community, index }) {
 
       <div className="flex flex-1 flex-col gap-1.5">
         <h2 className="text-[15px] font-bold tracking-[-0.01em]">
-          <Link href={href} className="text-mv-text transition-colors hover:text-mv-accent">
+          <ContentLink href={href} className="text-mv-text transition-colors hover:text-mv-accent">
             c/{name}
-          </Link>
+          </ContentLink>
         </h2>
         <p className="line-clamp-2 text-[13px] text-mv-muted">
           {description || "No description yet."}
@@ -58,13 +58,13 @@ export default function CommunityCard({ community, index }) {
           </span>
           {activePeople !== undefined && <span>{activePeople} active this week</span>}
         </p>
-        <Link
+        <ContentLink
           href={href}
           aria-label={`View c/${name}`}
           className="shrink-0 font-semibold tracking-[0.02em] text-mv-accent transition-colors hover:text-mv-text"
         >
           View →
-        </Link>
+        </ContentLink>
       </div>
     </li>
   );

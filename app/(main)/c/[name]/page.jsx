@@ -1,5 +1,4 @@
 import { createClient } from "@/utils/supabase/server";
-import { notFound } from "next/navigation";
 import CommunityPage from "@/components/CommunityPage";
 import { getAdminAccess } from "@/lib/adminAuth";
 import { requireUser } from "@/lib/auth";
@@ -8,7 +7,14 @@ import { getFirstFeedPage, getPostCount } from "@/lib/feed";
 import { parseFeedView } from "@/lib/feedView";
 import { isCommunityMember } from "@/lib/memberships";
 import { getModerators, isModerator } from "@/lib/moderators";
+import { openCommunity } from "@/lib/openPages";
+import { getUserTitle } from "@/lib/pageTitle";
 import { getOpenReports } from "@/lib/reports";
+
+export async function generateMetadata({ params }) {
+  const community = await openCommunity((await params).name);
+  return { title: getUserTitle(`c/${community.name}`) };
+}
 
 export default async function CommunityPageRoute({ params, searchParams }) {
   const { name } = await params;
@@ -17,19 +23,7 @@ export default async function CommunityPageRoute({ params, searchParams }) {
 
   const user = await requireUser();
 
-  const { data: community } = await supabase
-    .from("communities")
-    .select(
-      `
-      id, name, description, banner_url, avatar_url, created_at,
-      created_by,
-      profiles:public_profiles!communities_created_by_fkey(username)
-    `,
-    )
-    .eq("name", name)
-    .single();
-
-  if (!community) notFound();
+  const community = await openCommunity(name);
 
   const isCreator = user.id === community.created_by;
   const [isMod, { isAdmin }] = await Promise.all([
@@ -65,7 +59,8 @@ export default async function CommunityPageRoute({ params, searchParams }) {
     supabase
       .from("community_members")
       .select("*", { count: "exact", head: true })
-      .eq("community_id", community.id),
+      .eq("community_id", community.id)
+      .throwOnError(),
 
     isCommunityMember(supabase, { communityId: community.id, userId: user.id }),
 
@@ -73,7 +68,8 @@ export default async function CommunityPageRoute({ params, searchParams }) {
       .from("flairs")
       .select("id, name, color, created_at")
       .eq("community_id", community.id)
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .throwOnError(),
 
     getFirstFeedPage(supabase, query),
     getPostCount(supabase, visiblePosts),

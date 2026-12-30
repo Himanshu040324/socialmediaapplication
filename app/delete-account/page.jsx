@@ -5,7 +5,7 @@ import DeleteAccountStep from "@/components/settings/DeleteAccountStep";
 import DeletionSummary from "@/components/settings/DeletionSummary";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata = { title: "Delete your account | sma" };
+export const metadata = { title: "Delete your account" };
 
 // Not in the (main) folder: people who are banned or have no username yet can't open the
 // pages there, but they can delete their account.

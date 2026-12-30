@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { removeModerator, stepDown } from "@/actions/moderatorActions";
 import ConfirmButton from "@/components/ConfirmButton";
+import ContentLink from "@/components/navigation/ContentLink";
 
 const BUTTON =
   "h-7 shrink-0 rounded-lg border border-mv-border px-2.5 text-xs font-medium text-mv-dim transition-colors hover:border-red-400/40 hover:text-red-400";
@@ -50,12 +50,12 @@ export default function ModeratorRow({ moderator, communityId, isViewer, canRemo
     <li className="flex items-center justify-between gap-3 rounded-xl border border-mv-border bg-mv-surface-2 px-3 py-2.5">
       <p className="min-w-0 text-xs text-mv-dim wrap-anywhere">
         {username ? (
-          <Link
+          <ContentLink
             href={`/u/${username}`}
             className="font-semibold text-mv-accent transition-colors hover:text-mv-text"
           >
             {name}
-          </Link>
+          </ContentLink>
         ) : (
           <span className="font-semibold text-mv-text">{name}</span>
         )}

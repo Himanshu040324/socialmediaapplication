@@ -6,6 +6,8 @@ import LegalLinks from "@/components/legal/LegalLinks";
 import { BANNED_PATH, getHomePath } from "@/lib/homePath";
 import { createClient } from "@/utils/supabase/server";
 
+export const metadata = { title: "Your account is banned" };
+
 // The only page a banned account can open, apart from the terms and the privacy policy.
 export default async function BannedPage() {
   const supabase = await createClient();

@@ -7,7 +7,7 @@ import { getCurrentUser, requireUser } from "@/lib/auth";
 import { hasPassword } from "@/lib/currentPassword";
 import { createClient } from "@/utils/supabase/server";
 
-export const metadata = { title: "Settings | sma" };
+export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { banUser, unbanUser } from "@/actions/moderationActions";
 import BanReasonForm from "@/components/bans/BanReasonForm";
 import ManagerPanel from "@/components/ManagerPanel";
+import ContentLink from "@/components/navigation/ContentLink";
 import { callAction } from "@/lib/callAction";
 
 const CONNECTION_ERROR = "Could not save this. Check your connection and try again.";
@@ -62,12 +62,12 @@ function BannedUserRow({ ban, communityId }) {
         <div className="flex items-center justify-between gap-3 flex-wrap px-3 py-2.5">
           <div className="min-w-0">
             {ban.username ? (
-              <Link
+              <ContentLink
                 href={`/u/${ban.username}`}
                 className="text-xs font-semibold text-mv-accent hover:text-mv-text transition-colors"
               >
                 {name}
-              </Link>
+              </ContentLink>
             ) : (
               <span className="text-xs font-semibold text-mv-text">{name}</span>
             )}

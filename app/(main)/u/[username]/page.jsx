@@ -1,10 +1,16 @@
 import { createClient } from "@/utils/supabase/server";
-import { notFound } from "next/navigation";
 import { getKarma } from "@/lib/karma";
 import { isPersonBlocked } from "@/lib/blocks";
 import { getFirstFeedPage, getPostCount } from "@/lib/feed";
+import { openProfile } from "@/lib/openPages";
+import { getUserTitle } from "@/lib/pageTitle";
 import ProfilePage from "@/components/ProfilePage";
 import { requireUser } from "@/lib/auth";
+
+export async function generateMetadata({ params }) {
+  const profile = await openProfile((await params).username);
+  return { title: getUserTitle(`u/${profile.username}`) };
+}
 
 export default async function PublicProfilePage({ params }) {
   const { username } = await params;
@@ -12,18 +18,7 @@ export default async function PublicProfilePage({ params }) {
 
   const user = await requireUser();
 
-  // Fetch the profile being viewed. The name comes from the address, where
-  // "Jane Doe" is written as "Jane%20Doe".
-  const { data: profile, error: profileError } = await supabase
-    .from("public_profiles")
-    .select("id, username, avatar_url, banner_url, bio, created_at")
-    .eq("username", decodeURIComponent(username))
-    .maybeSingle();
-
-  if (profileError)
-    throw new Error(`Could not load the profile: ${profileError.message}`);
-  if (!profile) notFound();
-
+  const profile = await openProfile(username);
   const query = { viewerId: user.id, authorId: profile.id, sort: "new" };
 
   const [karma, firstPage, postCount, isBlocked] = await Promise.all([

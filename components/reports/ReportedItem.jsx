@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { closeReports } from "@/actions/reportActions";
+import ContentLink from "@/components/navigation/ContentLink";
 import ReportedContent from "@/components/reports/ReportedContent";
 import { callAction } from "@/lib/callAction";
 
@@ -77,12 +77,12 @@ export default function ReportedItem({ item, onRemoved }) {
         {isLive && (
           <>
             {" · "}
-            <Link
+            <ContentLink
               href={`/post/${item.postId}`}
               className="font-medium text-mv-accent hover:text-mv-text transition-colors"
             >
               Open post
-            </Link>
+            </ContentLink>
           </>
         )}
       </p>

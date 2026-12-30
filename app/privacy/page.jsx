@@ -2,7 +2,7 @@ import Link from "next/link";
 import LegalPage from "@/components/legal/LegalPage";
 
 export const metadata = {
-  title: "Privacy Policy | sma",
+  title: "Privacy Policy",
   description: "What information sma stores, who can see it and how to delete it.",
 };
 

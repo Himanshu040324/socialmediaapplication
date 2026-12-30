@@ -13,6 +13,8 @@ import {
   Hash,
 } from "lucide-react";
 
+export const metadata = { title: "sma | Communities and conversations" };
+
 export default async function LandingPage() {
   const supabase = await createClient();
 
@@ -340,7 +342,7 @@ export default async function LandingPage() {
                 {
                   icon: <Users size={22} />,
                   title: "Communities",
-                  desc: "Create or join topic-driven communities. Every community has its own voice, rules, and culture.",
+                  desc: "Create or join topic-driven communities. Every community has its own moderators and post flairs.",
                   accent: "var(--mv-primary)",
                   bg: "rgba(124,111,224,0.12)",
                 },
@@ -367,15 +369,15 @@ export default async function LandingPage() {
                 },
                 {
                   icon: <Globe size={22} />,
-                  title: "Open & Accessible",
-                  desc: "Browse public posts without an account. Sign up only when you're ready to participate.",
+                  title: "Free to Join",
+                  desc: "You need an account to read and post. Sign up with your email, Google, or GitHub.",
                   accent: "#f59e0b",
                   bg: "rgba(245,158,11,0.12)",
                 },
                 {
                   icon: <Zap size={22} />,
-                  title: "Real-time",
-                  desc: "Powered by Supabase — changes reflect instantly. No stale data, no hard refreshes.",
+                  title: "Live Notifications",
+                  desc: "The bell tells you when someone replies, mentions you, or upvotes your post, without reloading the page.",
                   accent: "var(--mv-primary)",
                   bg: "rgba(124,111,224,0.12)",
                 },
@@ -417,11 +419,11 @@ export default async function LandingPage() {
               className="display mb-4 text-[clamp(1.6rem,3.5vw,2.5rem)]"
               style={{ color: "var(--mv-text)" }}
             >
-              Explore communities
+              Talk about what you like
             </h2>
 
             <p className="mb-12 text-base" style={{ color: "var(--mv-muted)" }}>
-              Topics for every interest — jump in or start your own.
+              A few ideas. Join a community that&apos;s already there, or start your own.
             </p>
 
             <div className="mb-12 flex flex-wrap justify-center gap-3">
@@ -440,7 +442,6 @@ export default async function LandingPage() {
                 "Travel",
                 "Finance",
                 "News",
-                "AskSMA",
               ].map((name) => (
                 <Link
                   key={name}
@@ -457,7 +458,7 @@ export default async function LandingPage() {
               href="/signup"
               className="btn-primary inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-medium"
             >
-              Browse all communities
+              Sign up to see all communities
               <ChevronRight size={16} />
             </Link>
           </div>

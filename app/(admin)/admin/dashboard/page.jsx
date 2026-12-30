@@ -3,8 +3,12 @@ import { requireAdmin } from "@/lib/adminAuth";
 import { getOpenReports } from "@/lib/reports";
 import AdminDashboard from "@/components/AdminDashboard";
 
+export const metadata = { title: "Admin dashboard" };
+
 export const revalidate = 60; // refresh every minute
 
+// When one of the requests fails, `throwOnError` opens the error page, instead of a page with
+// empty lists and zeros that aren't true.
 export default async function AdminDashboardPage() {
   const user = await requireAdmin();
   const supabase = await createClient();
@@ -32,7 +36,8 @@ export default async function AdminDashboardPage() {
     supabase
       .from("profiles")
       .select("id, username, created_at, role, is_banned, ban_reason")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .throwOnError(),
 
     // All communities with creator profile
     supabase
@@ -46,7 +51,8 @@ export default async function AdminDashboardPage() {
       `,
       )
       .is("readable_posts.deleted_at", null)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .throwOnError(),
 
     // Recent 100 posts for the posts tab
     supabase
@@ -60,29 +66,33 @@ export default async function AdminDashboardPage() {
       )
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(100),
+      .limit(100)
+      .throwOnError(),
 
     // Total comments
     supabase
       .from("comments")
       .select("id", { count: "exact", head: true })
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .throwOnError(),
 
     // Total votes on posts
-    supabase.rpc("get_vote_count"),
+    supabase.rpc("get_vote_count").throwOnError(),
 
     // Removed posts
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
       .eq("is_removed", true)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .throwOnError(),
 
     // Banned users
     supabase
       .from("profiles")
       .select("*", { count: "exact", head: true })
-      .eq("is_banned", true),
+      .eq("is_banned", true)
+      .throwOnError(),
 
     // Posts today
     supabase
@@ -90,7 +100,8 @@ export default async function AdminDashboardPage() {
       .select("id", { count: "exact", head: true })
       .gte("created_at", today0h)
       .eq("is_removed", false)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .throwOnError(),
 
     getOpenReports(supabase),
   ]);
@@ -99,7 +110,8 @@ export default async function AdminDashboardPage() {
   const { data: postCountRows } = await supabase
     .from("posts")
     .select("author_id")
-    .eq("is_removed", false);
+    .eq("is_removed", false)
+    .throwOnError();
 
   const postCountMap = {};
   for (const r of postCountRows ?? []) {
@@ -161,7 +173,8 @@ export default async function AdminDashboardPage() {
     .from("posts")
     .select("id", { count: "exact", head: true })
     .eq("is_removed", false)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .throwOnError();
   stats.totalPosts = exactPostCount ?? 0;
 
   return (

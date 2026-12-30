@@ -6,6 +6,8 @@ import ChooseUsernameForm from "@/components/auth/ChooseUsernameForm";
 import { CHOOSE_USERNAME_PATH, getHomePath } from "@/lib/homePath";
 import { createClient } from "@/utils/supabase/server";
 
+export const metadata = { title: "Choose your username" };
+
 // Google and GitHub accounts come here once, after their first sign-in.
 export default async function ChooseUsernamePage() {
   const supabase = await createClient();
