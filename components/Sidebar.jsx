@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { logoutAction } from "@/actions/logoutAction";
 import LegalLinks from "@/components/legal/LegalLinks";
+import LinkProgress from "@/components/navigation/LinkProgress";
 import {
   COMMUNITIES_PATH,
   getCommunitiesHref,
@@ -238,6 +239,7 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
                       }}
                     />
                     {label}
+                    <LinkProgress />
                   </Link>
                 );
               })}

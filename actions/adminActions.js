@@ -2,6 +2,7 @@
 
 import { createClient }   from '@/utils/supabase/server'
 import { getAdminAccess } from '@/lib/adminAuth'
+import { getDatabaseError } from '@/lib/databaseErrors'
 import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
 
@@ -17,7 +18,7 @@ async function assertAdmin() {
 // Row-level security skips rows the caller may not change without raising an
 // error, so a write that touched no rows must be reported as a failure.
 function toResult({ data, error }) {
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'save the change of an admin') }
   if (data.length === 0) return { error: 'Nothing was changed. It may no longer exist, or the database did not allow it.' }
 
   revalidatePath('/admin/dashboard')

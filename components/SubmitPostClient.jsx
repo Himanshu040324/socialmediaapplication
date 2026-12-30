@@ -12,9 +12,12 @@ import PostImageField       from '@/components/posts/PostImageField'
 import { POST_IMAGES }       from '@/lib/images/rules'
 import { useImageChoice }    from '@/lib/images/useImageChoice'
 import { getPostRefusal }    from '@/lib/postRefusal'
+import { getTextFromHtml }   from '@/lib/htmlText'
 import { getRateLimitError } from '@/lib/rateLimits'
 import { savePost }          from '@/lib/savePost'
+import { SIGNED_OUT_ERROR, isSignedOut } from '@/lib/signedOut'
 import { useIsGone }         from '@/lib/useIsGone'
+import { useLeaveWarning }   from '@/lib/useLeaveWarning'
 import { getPostBodyError }  from '@/lib/validation'
 
 // The code of an error from the database when its rules don't allow the post.
@@ -54,6 +57,7 @@ const POST_TYPES = [
 ]
 
 async function getSubmitError(supabase, error, post) {
+  if (await isSignedOut()) return SIGNED_OUT_ERROR
   if (error.code === NOT_ALLOWED_CODE) return getPostRefusal(supabase, post)
   return getRateLimitError(error) ?? 'Failed to create post. Please try again.'
 }
@@ -68,6 +72,7 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
   const [linkUrl,     setLinkUrl]     = useState('')
   const [selectedFlair, setSelectedFlair] = useState(null) // flair object or null
   const [submitting,  setSubmitting]  = useState(false)
+  const [isPosted,    setIsPosted]    = useState(false)
   const [errors,      setErrors]      = useState({})
   const imageChoice   = useImageChoice(POST_IMAGES)
   const hasLeft       = useIsGone()
@@ -76,6 +81,9 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
   const router        = useRouter()
 
   const flairs = community?.flairs ?? []
+  const hasText = [title, getTextFromHtml(body), linkUrl].some(text => text.trim() !== '')
+
+  useLeaveWarning(hasText && !isPosted)
 
   // Flairs belong to one community, so the chosen one can't stay. Everything else does.
   function changeCommunity(newCommunity) {
@@ -144,6 +152,7 @@ export default function SubmitPostClient({ communities, initialCommunity = null,
     }
     if (!id) return
 
+    setIsPosted(true)
     router.push(`/post/${id}`)
   }
 

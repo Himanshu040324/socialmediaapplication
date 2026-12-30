@@ -26,7 +26,14 @@ const SIZES = {
   },
 };
 
-export default function VoteArrow({ direction, size, isActive, disabled, onClick }) {
+export default function VoteArrow({
+  direction,
+  name,
+  size,
+  isActive,
+  disabled,
+  onClick,
+}) {
   const { label, path, active, idle } = DIRECTIONS[direction];
   const { button, icon, strokeWidth } = SIZES[size];
 
@@ -35,7 +42,8 @@ export default function VoteArrow({ direction, size, isActive, disabled, onClick
       onClick={onClick}
       disabled={disabled}
       className={`flex items-center justify-center transition-all ${button} ${isActive ? active : idle}`}
-      aria-label={label}
+      aria-label={`${label} ${name}`}
+      aria-pressed={isActive}
     >
       <svg width={icon} height={icon} viewBox="0 0 14 14" fill="none">
         <path

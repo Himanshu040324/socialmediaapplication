@@ -3,6 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { getAdminAccess } from '@/lib/adminAuth'
 import { requireUser } from '@/lib/auth'
+import { getDatabaseError } from '@/lib/databaseErrors'
 import { checkModerator } from '@/lib/moderators'
 import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
@@ -26,7 +27,7 @@ async function changePost(postId, communityId, changes) {
     .eq('community_id', communityId)
     .select('id')
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'change the post') }
   if (data.length === 0) return { error: 'Nothing was changed. The post may no longer exist.' }
 
   revalidatePath(`/c/${name}`)
@@ -61,7 +62,7 @@ export async function removeComment(commentId, communityId, remove = true) {
     .eq('id', commentId)
     .select('id')
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'change the comment') }
   if (data.length === 0) return { error: 'Nothing was changed. The comment may no longer exist.' }
   return { success: true }
 }
@@ -95,7 +96,7 @@ export async function banUser(targetUserId, communityId, reason = '') {
   if (error?.code === REFUSED_CODE) {
     return { error: "You can't ban this person. Moderators can't ban the creator, each other or an admin." }
   }
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'ban the person') }
 
   revalidatePath(`/c/${name}`)
   return { success: true }
@@ -115,7 +116,7 @@ export async function unbanUser(targetUserId, communityId) {
     .eq('user_id', targetUserId)
     .select('id')
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'lift the ban') }
   if (data.length === 0) return { error: 'Nothing was changed. The ban may already be lifted.' }
 
   revalidatePath(`/c/${name}`)

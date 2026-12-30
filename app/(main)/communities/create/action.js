@@ -1,9 +1,10 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
+import { getDatabaseError } from '@/lib/databaseErrors'
 import { addMember } from '@/lib/memberships'
-import { getRateLimitError } from '@/lib/rateLimits'
 import { getNameError } from '@/lib/validation'
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 
@@ -42,7 +43,7 @@ export async function createCommunityAction(formData) {
     if (error.code === '23505') {
       return { error: `c/${name} already exists. Try a different name.` }
     }
-    return { error: getRateLimitError(error) ?? error.message }
+    return { error: getDatabaseError(error, 'create the community') }
   }
 
   // Auto-join the creator to their own community
@@ -56,6 +57,9 @@ export async function createCommunityAction(formData) {
   if (joinError) {
     console.error('Could not add the creator as a member:', joinError.message)
   }
+
+  // So that the Back button doesn't show a list without the new community.
+  revalidatePath('/communities')
 
   // Redirect to the new community page
   redirect(`/c/${name}`)

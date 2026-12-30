@@ -1,6 +1,6 @@
 "use client";
 
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 
@@ -32,36 +32,28 @@ function Divider() {
   return <div className="w-px h-5 bg-mv-border mx-1 shrink-0" />;
 }
 
-export default function RichTextEditor({
-  content,
-  onChange,
-  placeholder = "Write something…",
-  autoFocus = false,
-}) {
-  const editor = useEditor({
-    immediatelyRender: false,
-    autofocus: autoFocus ? "end" : false,
+// What the toolbar and the placeholder show. The editor stays the same object while someone
+// types, so React wouldn't notice changes that are read from it directly.
+function getEditorState({ editor }) {
+  return {
+    isEmpty: editor.isEmpty,
+    isHeading1: editor.isActive("heading", { level: 1 }),
+    isHeading2: editor.isActive("heading", { level: 2 }),
+    isBold: editor.isActive("bold"),
+    isItalic: editor.isActive("italic"),
+    isUnderline: editor.isActive("underline"),
+    isBulletList: editor.isActive("bulletList"),
+    isOrderedList: editor.isActive("orderedList"),
+    isBlockquote: editor.isActive("blockquote"),
+    isCodeBlock: editor.isActive("codeBlock"),
+    canUndo: editor.can().undo(),
+    canRedo: editor.can().redo(),
+  };
+}
 
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2] },
-        codeBlock: { HTMLAttributes: { class: "tiptap-code-block" } },
-        blockquote: { HTMLAttributes: { class: "tiptap-blockquote" } },
-      }),
-      Underline,
-    ],
-    content,
-    editorProps: {
-      attributes: {
-        class: "tiptap-editor",
-      },
-    },
-    onUpdate({ editor }) {
-      onChange(editor.getHTML());
-    },
-  });
-
-  if (!editor) return null;
+// The toolbar and the text, for an editor that is ready.
+function EditorFrame({ editor, placeholder }) {
+  const state = useEditorState({ editor, selector: getEditorState });
 
   return (
     <div className="border border-mv-border rounded-xl overflow-hidden focus-within:border-mv-primary/50 transition-colors">
@@ -72,7 +64,7 @@ export default function RichTextEditor({
           onClick={() =>
             editor.chain().focus().toggleHeading({ level: 1 }).run()
           }
-          active={editor.isActive("heading", { level: 1 })}
+          active={state.isHeading1}
           title="Heading 1"
         >
           H1
@@ -81,7 +73,7 @@ export default function RichTextEditor({
           onClick={() =>
             editor.chain().focus().toggleHeading({ level: 2 }).run()
           }
-          active={editor.isActive("heading", { level: 2 })}
+          active={state.isHeading2}
           title="Heading 2"
         >
           H2
@@ -92,7 +84,7 @@ export default function RichTextEditor({
         {/* Bold */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
-          active={editor.isActive("bold")}
+          active={state.isBold}
           title="Bold"
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -108,7 +100,7 @@ export default function RichTextEditor({
         {/* Italic */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          active={editor.isActive("italic")}
+          active={state.isItalic}
           title="Italic"
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -124,7 +116,7 @@ export default function RichTextEditor({
         {/* Underline */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
-          active={editor.isActive("underline")}
+          active={state.isUnderline}
           title="Underline"
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -148,7 +140,7 @@ export default function RichTextEditor({
         {/* Bullet list */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          active={editor.isActive("bulletList")}
+          active={state.isBulletList}
           title="Bullet list"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -167,7 +159,7 @@ export default function RichTextEditor({
         {/* Ordered list */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          active={editor.isActive("orderedList")}
+          active={state.isOrderedList}
           title="Numbered list"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -199,7 +191,7 @@ export default function RichTextEditor({
         {/* Blockquote */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          active={editor.isActive("blockquote")}
+          active={state.isBlockquote}
           title="Block quote"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -214,7 +206,7 @@ export default function RichTextEditor({
         {/* Code block */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          active={editor.isActive("codeBlock")}
+          active={state.isCodeBlock}
           title="Code block"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -233,7 +225,7 @@ export default function RichTextEditor({
         {/* Undo */}
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
-          disabled={!editor.can().undo()}
+          disabled={!state.canUndo}
           title="Undo"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -255,7 +247,7 @@ export default function RichTextEditor({
         {/* Redo */}
         <ToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
-          disabled={!editor.can().redo()}
+          disabled={!state.canRedo}
           title="Redo"
         >
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -278,7 +270,7 @@ export default function RichTextEditor({
       {/* ── Editor area ── */}
       <div className="relative">
         {/* Placeholder */}
-        {editor.isEmpty && (
+        {state.isEmpty && (
           <p className="absolute top-3 left-4 text-sm text-mv-dim pointer-events-none select-none">
             {placeholder}
           </p>
@@ -287,4 +279,36 @@ export default function RichTextEditor({
       </div>
     </div>
   );
+}
+
+export default function RichTextEditor({
+  content,
+  onChange,
+  placeholder = "Write something…",
+  autoFocus = false,
+}) {
+  const editor = useEditor({
+    immediatelyRender: false,
+    autofocus: autoFocus ? "end" : false,
+
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2] },
+        codeBlock: { HTMLAttributes: { class: "tiptap-code-block" } },
+        blockquote: { HTMLAttributes: { class: "tiptap-blockquote" } },
+      }),
+      Underline,
+    ],
+    content,
+    editorProps: {
+      attributes: {
+        class: "tiptap-editor",
+      },
+    },
+    onUpdate({ editor }) {
+      onChange(editor.getHTML());
+    },
+  });
+
+  return editor && <EditorFrame editor={editor} placeholder={placeholder} />;
 }

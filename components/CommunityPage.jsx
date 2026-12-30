@@ -13,6 +13,7 @@ import FlairFilter from "@/components/posts/FlairFilter";
 import PostList from "@/components/posts/PostList";
 import SortTabs from "@/components/posts/SortTabs";
 import ReportsPanel from "@/components/reports/ReportsPanel";
+import { getUnbannableIds } from "@/lib/moderators";
 import { useFeedView } from "@/lib/useFeedView";
 import { useMembership } from "@/lib/useMembership";
 import { usePostFeed } from "@/lib/usePostFeed";
@@ -104,6 +105,11 @@ export default function CommunityPage({
   const { view: shownView, isPending, changeView } = useFeedView(view);
 
   const isBanned = ban !== null;
+  const unbannableIds = getUnbannableIds({
+    viewerId,
+    creatorId: community.created_by,
+    moderatorIds: moderators.map(({ userId }) => userId),
+  });
 
   const membershipButton = (
     <MembershipButton
@@ -337,6 +343,7 @@ export default function CommunityPage({
             post={post}
             community={community}
             isMod={isMod}
+            canBan={!unbannableIds.includes(post.author_id)}
             readOnly={isBanned}
             onPostChanged={feed.updatePost}
           />

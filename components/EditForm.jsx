@@ -1,6 +1,8 @@
 "use client";
 
+import { useLeaveWarning } from "@/lib/useLeaveWarning";
 import { useSaveChange } from "@/lib/useSaveChange";
+import { useUnsavedText } from "@/lib/useUnsavedText";
 
 const CONNECTION_ERROR =
   "Could not save your changes. Check your connection and try again.";
@@ -17,6 +19,11 @@ export default function EditForm({
   children,
 }) {
   const { save, isPending, error, setError } = useSaveChange(CONNECTION_ERROR);
+  // Once it is on its way, the server saves it even when the page is gone.
+  const isUnsaved = value !== savedValue && !isPending;
+
+  useUnsavedText(isUnsaved);
+  useLeaveWarning(isUnsaved);
 
   function handleSubmit(e) {
     e.preventDefault();
