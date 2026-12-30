@@ -284,7 +284,7 @@ export default async function LandingPage() {
               className="fade-up delay-3 mx-auto mb-10 max-w-xl text-base leading-relaxed"
               style={{ color: "var(--mv-muted)" }}
             >
-              Join communities, share what matters, vote on what's worth
+              Join communities, share what matters, vote on what&apos;s worth
               reading, and have conversations that actually go somewhere.
             </p>
 

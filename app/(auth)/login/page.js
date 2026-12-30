@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useTransition, use } from "react";
+import { useState, useTransition, use } from "react";
 import Link from "next/link";
 import OAuthButtons from "@/components/auth/OAuthButtons";
+import Particles from "@/components/auth/Particles";
 import { loginAction } from "./actions";
 
 // Set by app/auth/callback/route.js. Only these codes are shown, never text
@@ -27,22 +28,6 @@ export default function LoginPage({ searchParams }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(SIGN_IN_ERRORS.get(errorCode) ?? "");
   const [isPending, startTransition] = useTransition();
-  const [particles, setParticles] = useState([]);
-
-  useEffect(() => {
-    setParticles(
-      Array.from({ length: 20 }, (_, i) => ({
-        id: i,
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 8}s`,
-        animationDuration: `${6 + Math.random() * 6}s`,
-        width: `${1 + Math.random() * 2}px`,
-        height: `${1 + Math.random() * 2}px`,
-        opacity: 0.15 + Math.random() * 0.25,
-      })),
-    );
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -61,23 +46,7 @@ export default function LoginPage({ searchParams }) {
       <div className="bg-grid" aria-hidden="true" />
       <div className="bg-orb orb-1" aria-hidden="true" />
       <div className="bg-orb orb-2" aria-hidden="true" />
-      {/* Floating particles */}
-      {particles.map((p) => (
-        <span
-          key={p.id}
-          className="particle"
-          style={{
-            left: p.left,
-            top: p.top,
-            animationDelay: p.animationDelay,
-            animationDuration: p.animationDuration,
-            width: p.width,
-            height: p.height,
-            opacity: p.opacity,
-          }}
-          aria-hidden="true"
-        />
-      ))}
+      <Particles />
       <main className="login-card">
         {/* Logo */}
         <div className="logo-block">

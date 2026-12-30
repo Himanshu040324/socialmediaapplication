@@ -45,8 +45,5 @@ export async function signupAction(formData) {
     redirect(await getPathAfterSignIn(supabase, data.user.id));
   }
 
-  // If email confirmation is enabled, show success state
-  // return { success: true }
-  // replace the last return with this
   redirect("/login?message=Check your email to confirm your account");
 }
