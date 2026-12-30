@@ -369,7 +369,7 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
           </button>
         </form>
 
-        <LegalLinks className="px-2.5 pt-2 font-[family-name:Syne,sans-serif]" />
+        <LegalLinks className="px-2.5 pt-2" />
       </div>
     </div>
   );

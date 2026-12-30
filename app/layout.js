@@ -1,13 +1,7 @@
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { syne } from "@/lib/fonts";
 import { SITE_NAME } from "@/lib/pageTitle";
-import { Syne } from "next/font/google";
-
-const syne = Syne({
-  variable: "--font-syne",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 // Pages only give their own name, for example "Settings".
 export const metadata = {

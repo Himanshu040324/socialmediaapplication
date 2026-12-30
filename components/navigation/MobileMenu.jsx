@@ -56,7 +56,7 @@ export default function MobileMenu({ children }) {
             >
               <X size={20} aria-hidden="true" />
             </Dialog.Close>
-            <Dialog.Title className="font-[family-name:Syne,sans-serif] text-sm font-bold text-mv-text">
+            <Dialog.Title className="text-sm font-bold text-mv-text">
               Menu
             </Dialog.Title>
           </div>

@@ -49,7 +49,13 @@ function CommentCount({ count }) {
           strokeLinejoin="round"
         />
       </svg>
-      {count} {count === 1 ? "comment" : "comments"}
+      <span>
+        {count}{" "}
+        {/* On very small phones, the word would push the last button to a second line. */}
+        <span className="max-[22.5rem]:sr-only">
+          {count === 1 ? "comment" : "comments"}
+        </span>
+      </span>
     </div>
   );
 }

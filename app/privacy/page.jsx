@@ -19,12 +19,12 @@ const COMPANIES = [
   },
   {
     name: "Google",
-    job: "signs you in if you choose Google, and sends our emails through Gmail. The start page also loads its fonts from Google, so Google receives your IP address when you open that page.",
+    job: "signs you in if you choose Google, and sends our emails through Gmail. Until you add a picture of your own, your browser loads the one of your Google account from Google.",
     policy: "https://policies.google.com/privacy",
   },
   {
     name: "GitHub",
-    job: "signs you in if you choose GitHub.",
+    job: "signs you in if you choose GitHub. Until you add a picture of your own, your browser loads the one of your GitHub account from GitHub.",
     policy:
       "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
   },
