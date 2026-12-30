@@ -1,0 +1,38 @@
+# Runs on GitHub for every pull request and every change of master: `npm run lint`,
+# `npm test` and `npm run build`. It has no access to the live project and needs no secrets.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A new push to the same branch stops the older run.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # The long number is the exact version, so nobody can change it afterwards.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          # Not a real project. Addresses that end with .invalid never exist.
+          NEXT_PUBLIC_SUPABASE_URL: https://project.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: not-a-real-key

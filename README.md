@@ -52,6 +52,7 @@ socialmediaapplication/
 ├── lib/              # Utility functions and helpers
 ├── utils/supabase/   # Supabase client setup (SSR + browser)
 ├── supabase/         # Supabase config and migrations
+├── tests/            # Automated tests
 ├── components.json   # Shadcn UI config
 └── next.config.mjs   # Next.js configuration
 ```
@@ -107,7 +108,35 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Build for production |
 | `npm start` | Start production server |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the automated tests |
 | `npm run db:check` | Compare the migrations with the live database |
+
+---
+
+## ✅ Tests
+
+```bash
+npm test
+```
+
+This checks the most important rules of the app in about a minute. It needs Node.js 24, but no Docker, no account and no `.env.local`. It never connects to a real project: the database is built in the computer's memory from `supabase/migrations/`, with made-up people and posts.
+
+At the end you see how many tests passed. `fail 0` means that all of these rules still hold. A failed test is named by a sentence that should be true, for example "nobody can make themselves or someone else an admin", and below it you see what happened instead.
+
+**What the tests cover**
+
+- `tests/app/`: the checks of forms, the cleaning of posts from dangerous HTML, error messages, links, and which pages open without an account.
+- `tests/database/`: who can read and change what. Admins, moderators, members, banned people and visitors, votes and scores, private lists, removed posts, blocking, notifications, limits against spam, picture files and deleting an account.
+
+**What they don't cover**
+
+- How pages look and whether buttons work in a browser.
+- Real sign-ins, emails, picture uploads and live updates, because those need a real Supabase project.
+- Settings in the Supabase dashboard.
+
+GitHub runs the same tests, `npm run lint` and a build for every pull request and every change of `master` (see `.github/workflows/checks.yml`).
+
+To add a test, copy one in a file about the same subject. The database tests start with the people and posts in `tests/support/sampleData.mjs`, and every test's changes are undone.
 
 ---
 

@@ -19,6 +19,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - `components/`: UI components. Group new ones by feature (`components/posts/`, `components/admin/`). `components/ui/` is for shadcn components.
 - `lib/`: shared helpers with no UI. `utils/supabase/`: Supabase clients only.
 - `supabase/local/`: builds the database from the migrations without Docker, for checks and tests.
+- `tests/`: automated tests, run with `npm test`. `tests/app/` is for functions and `tests/database/` for the access rules.
 - Use JavaScript, with `.jsx` for files that contain JSX.
 - Put new files in the right folder, but don't move existing files unless asked.
 

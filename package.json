@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import ./tests/support/setup.mjs --test --test-concurrency=1 \"tests/**/*.test.mjs\"",
     "db:check": "node supabase/local/check.mjs"
   },
   "dependencies": {
