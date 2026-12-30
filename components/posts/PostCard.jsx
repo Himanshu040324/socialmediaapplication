@@ -9,6 +9,7 @@ import VoteButtons from "@/components/VoteButtons";
 import PersonMenuButton from "@/components/blocks/PersonMenuButton";
 import PostBookmark from "@/components/bookmarks/PostBookmark";
 import BlockedPost from "@/components/posts/BlockedPost";
+import ListImage from "@/components/posts/ListImage";
 import ShareButton from "@/components/posts/ShareButton";
 import { cn } from "@/lib/utils";
 
@@ -75,9 +76,9 @@ function OpenPost({
   return (
     <div className="flex">
       <VoteButtons
-        postId={post.id}
-        initialScore={post.score}
-        initialVote={post.userVote}
+        type="post"
+        item={post}
+        name={`post: ${post.title}`}
         readOnly={readOnly}
       />
 
@@ -144,11 +145,7 @@ function OpenPost({
         </h2>
 
         {post.type === "image" && post.image_url && (
-          <img
-            src={post.image_url}
-            alt={post.title}
-            className="w-full rounded-xl max-h-72 object-cover border border-mv-border mb-2"
-          />
+          <ListImage src={post.image_url} alt={post.title} />
         )}
 
         {post.type === "text" && post.snippet && (

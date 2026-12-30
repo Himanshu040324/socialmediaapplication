@@ -11,7 +11,7 @@ import EditCommentForm from "@/components/comments/EditCommentForm";
 import ReportButton from "@/components/reports/ReportButton";
 import { getCommentAnchor, getIdsAbove } from "@/lib/commentLink";
 import { addComment, countComments, isHiddenByBlock } from "@/lib/comments";
-import { getUserVote } from "@/lib/votes";
+import { useUnsavedText } from "@/lib/useUnsavedText";
 
 const MAX_DEPTH = 6;
 
@@ -53,7 +53,7 @@ function Comment({ comment, thread, depth = 0 }) {
     communityId,
     communityName,
     isMod,
-    canBan,
+    unbannableIds,
     readOnly,
     linkedCommentId,
   } = thread;
@@ -69,6 +69,8 @@ function Comment({ comment, thread, depth = 0 }) {
   const wrapperRef = useRef(null);
 
   const supabase = createClient();
+
+  useUnsavedText(replying && replyText.trim() !== "");
 
   const replies = thread.comments.filter((c) => c.parent_comment_id === comment.id);
   const hasReplies = replies.length > 0;
@@ -266,9 +268,9 @@ function Comment({ comment, thread, depth = 0 }) {
           {/* Action bar */}
           <div className="flex items-center gap-2 md:gap-3 mt-1.5 px-1 flex-wrap">
             <VoteButtons
-              commentId={comment.id}
-              initialScore={comment.score}
-              initialVote={getUserVote(comment.comment_votes, userId)}
+              type="comment"
+              item={comment}
+              name={`comment by u/${authorName ?? "deleted"}`}
               layout="horizontal"
               readOnly={readOnly}
             />
@@ -400,7 +402,7 @@ function Comment({ comment, thread, depth = 0 }) {
                   communityId={communityId}
                   communityName={communityName}
                   isRemoved={isRemoved}
-                  canBan={canBan}
+                  canBan={unbannableIds?.includes(comment.author_id) === false}
                   onRemoved={handleCommentRemoved}
                 />
               </>
@@ -475,10 +477,11 @@ function Comment({ comment, thread, depth = 0 }) {
 }
 
 // ─── Main CommentSection ──────────────────────────────────────────────────────
-// `isMod` is for people who may remove comments, and `canBan` for those who may
-// also ban people from the community. `readOnly` hides everything that writes, for
-// people banned from the community and for deleted posts. They can still delete their
-// own comments. `linkedCommentId` is the comment that the address leads to, or null.
+// `isMod` is for people who may remove comments. `unbannableIds` is for the moderators of the
+// community, who can ban everyone except these people. For others it is null. `readOnly`
+// hides everything that writes, for people banned from the community and for deleted posts.
+// They can still delete their own comments. `linkedCommentId` is the comment that the
+// address leads to, or null.
 export default function CommentSection({
   postId,
   userId,
@@ -486,7 +489,7 @@ export default function CommentSection({
   communityId,
   communityName,
   isMod = false,
-  canBan = false,
+  unbannableIds = null,
   readOnly = false,
   linkedCommentId = null,
 }) {
@@ -497,6 +500,8 @@ export default function CommentSection({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const supabase = createClient();
+
+  useUnsavedText(body.trim() !== "");
 
   const loadedIds = new Set(initialComments.map((c) => c.id));
   const comments = [...initialComments, ...added.filter((c) => !loadedIds.has(c.id))];
@@ -519,7 +524,7 @@ export default function CommentSection({
     communityId,
     communityName,
     isMod,
-    canBan,
+    unbannableIds,
     readOnly,
     linkedCommentId,
     idsAboveLinked: getIdsAbove(comments, linkedCommentId),

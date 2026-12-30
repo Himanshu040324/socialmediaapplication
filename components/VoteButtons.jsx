@@ -26,25 +26,17 @@ function getScoreColor(userVote) {
   return "text-mv-muted";
 }
 
-// Pass a `commentId` to vote on a comment, or a `postId` to vote on a post.
-// `readOnly` shows the score to people who may not vote.
+// `type` is "post" or "comment", and `item` the post or comment, with its `score` and the
+// user's own vote in `userVote`. `name` tells screen readers which one it is. `readOnly` shows
+// the score to people who may not vote.
 export default function VoteButtons({
-  postId,
-  commentId,
-  initialScore,
-  initialVote,
+  type,
+  item,
+  name,
   layout = "vertical",
   readOnly = false,
 }) {
-  const target = commentId
-    ? { type: "comment", id: commentId }
-    : { type: "post", id: postId };
-
-  const { score, userVote, isPending, vote, error, clearError } = useVote({
-    target,
-    initialScore,
-    initialVote,
-  });
+  const { score, userVote, isPending, vote, error, clearError } = useVote({ type, item });
 
   const styles = LAYOUTS[layout];
 
@@ -52,6 +44,7 @@ export default function VoteButtons({
     <div className={styles.wrapper}>
       <VoteArrow
         direction="up"
+        name={name}
         size={styles.arrowSize}
         isActive={userVote === 1}
         disabled={readOnly || isPending}
@@ -64,6 +57,7 @@ export default function VoteButtons({
       </span>
       <VoteArrow
         direction="down"
+        name={name}
         size={styles.arrowSize}
         isActive={userVote === -1}
         disabled={readOnly || isPending}

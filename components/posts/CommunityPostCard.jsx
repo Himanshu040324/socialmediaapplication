@@ -62,11 +62,13 @@ function getLook(post) {
 }
 
 // A post on its community's own page. Moderators also get the menu to pin or
-// remove it, which calls `onPostChanged` with what changed.
+// remove it, which calls `onPostChanged` with what changed. `canBan` says whether they can
+// ban the author too.
 export default function CommunityPostCard({
   post,
   community,
   isMod,
+  canBan,
   readOnly,
   onPostChanged,
 }) {
@@ -90,6 +92,7 @@ export default function CommunityPostCard({
             communityName={community.name}
             isPinned={post.is_pinned}
             isRemoved={post.is_removed}
+            canBan={canBan}
             onRemoved={(id, removed) => onPostChanged(id, { is_removed: removed })}
             onPinToggled={(id, pinned) => onPostChanged(id, { is_pinned: pinned })}
           />

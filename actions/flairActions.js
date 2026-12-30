@@ -2,6 +2,7 @@
 
 import { createClient }   from '@/utils/supabase/server'
 import { requireUser }    from '@/lib/auth'
+import { getDatabaseError } from '@/lib/databaseErrors'
 import { checkModerator } from '@/lib/moderators'
 import { revalidatePath } from 'next/cache'
 
@@ -20,7 +21,7 @@ export async function createFlair(communityId, name, color) {
     .select('id, name, color, created_at')
     .single()
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'add the flair') }
 
   revalidatePath(`/c/${community.name}`)
   return { flair: data }
@@ -41,7 +42,7 @@ export async function updateFlair(flairId, communityId, name, color) {
     .select('id, name, color')
     .maybeSingle()
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'change the flair') }
   if (!data) return { error: NOT_FOUND }
 
   revalidatePath(`/c/${community.name}`)
@@ -63,7 +64,7 @@ export async function deleteFlair(flairId, communityId) {
     .eq('community_id', communityId)
     .select('id')
 
-  if (error) return { error: error.message }
+  if (error) return { error: getDatabaseError(error, 'delete the flair') }
   if (data.length === 0) return { error: NOT_FOUND }
 
   revalidatePath(`/c/${community.name}`)

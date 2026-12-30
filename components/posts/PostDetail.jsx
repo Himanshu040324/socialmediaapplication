@@ -36,9 +36,9 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
     >
       <div className="relative flex gap-0">
         <VoteButtons
-          postId={post.id}
-          initialScore={post.score}
-          initialVote={post.userVote}
+          type="post"
+          item={post}
+          name={`post: ${post.title}`}
           readOnly={readOnly}
         />
 

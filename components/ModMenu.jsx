@@ -39,7 +39,8 @@ function ShieldIcon() {
 //   communityName   (used in post-level actions)
 //   isPinned        boolean (posts only)
 //   isRemoved       boolean
-//   canBan          boolean, false for an admin who isn't a moderator of the community
+//   canBan          boolean, false for an admin who isn't a moderator of the community, and
+//                   for an author who can't be banned (see lib/moderators.js)
 //   onRemoved(id, removed)   called when it is saved
 //   onPinToggled(id, pinned) called when it is saved (posts only)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,7 +53,7 @@ export default function ModMenu({
   communityName,
   isPinned     = false,
   isRemoved    = false,
-  canBan       = true,
+  canBan       = false,
   onRemoved,
   onPinToggled,
 }) {
@@ -180,7 +181,7 @@ export default function ModMenu({
                 </button>
 
                 {/* Ban user */}
-                {canBan && (
+                {canBan && targetAuthorId && (
                   <button
                     onClick={() => showView('ban')}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-orange-400 hover:text-orange-300 hover:bg-mv-surface-2 transition-colors text-left"

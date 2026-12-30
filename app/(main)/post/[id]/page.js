@@ -9,6 +9,7 @@ import PostDetail from "@/components/posts/PostDetail";
 import { requireUser } from "@/lib/auth";
 import { parseLinkedComment } from "@/lib/commentLink";
 import { countComments, getComments } from "@/lib/comments";
+import { loadUnbannableIds } from "@/lib/moderators";
 import { openPost } from "@/lib/openPages";
 import { getUserTitle } from "@/lib/pageTitle";
 
@@ -38,7 +39,12 @@ export default async function PostPage({ params, searchParams }) {
   const isHidden      = post.isHidden === true
   const isBanned      = ban !== null
 
-  const comments = await getComments(supabase, post.id, user.id);
+  const [comments, unbannableIds] = await Promise.all([
+    getComments(supabase, post.id, user.id),
+    isMod
+      ? loadUnbannableIds(supabase, { communityId: community.id, viewerId: user.id })
+      : null,
+  ]);
   const isLinkBroken =
     linkedCommentId !== null && !comments.some(({ id }) => id === linkedCommentId);
 
@@ -98,7 +104,7 @@ export default async function PostPage({ params, searchParams }) {
           communityId={community.id}
           communityName={community.name}
           isMod={canRemove}
-          canBan={isMod}
+          unbannableIds={unbannableIds}
           readOnly={isBanned || isDeleted || isHidden}
           linkedCommentId={linkedCommentId}
         />
