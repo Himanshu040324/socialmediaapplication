@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-// A button that opens a panel with tools for the community's moderator.
+// A button on a community's page that opens a panel, for example with moderator tools.
 export default function ManagerPanel({ icon, label, title, children }) {
   const [open, setOpen] = useState(false)
 

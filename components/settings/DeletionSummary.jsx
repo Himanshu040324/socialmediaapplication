@@ -8,7 +8,10 @@ export default function DeletionSummary({ username, isBanned }) {
       <ul className={LIST}>
         <li>your profile, your email address and how you sign in</li>
         <li>your votes, so the scores change</li>
-        <li>your saved posts, your joined communities and your notifications</li>
+        <li>
+          your saved posts, your joined communities, your roles as a moderator and your
+          notifications
+        </li>
       </ul>
 
       <h2 className="font-semibold text-mv-text">This stays</h2>
@@ -18,7 +21,8 @@ export default function DeletionSummary({ username, isBanned }) {
           don&apos;t want that, delete them first.
         </li>
         <li>
-          Communities you created. Only the admins of sma can look after them then.
+          Communities you created. Their other moderators and the admins of sma look after
+          them then.
         </li>
         {isBanned && (
           <li>

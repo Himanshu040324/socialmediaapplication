@@ -24,7 +24,7 @@ function getReportError(error) {
   return REPORT_ERROR;
 }
 
-// Sends a report about a post or comment to its community's creator and to admins.
+// Sends a report about a post or comment to its community's moderators and to admins.
 export async function reportContent({ type, id }, { reason, note }) {
   await requireUser();
 

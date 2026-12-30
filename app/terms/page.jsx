@@ -69,15 +69,20 @@ export default function TermsPage() {
       <h2>Reports, removals and bans</h2>
       <ul>
         <li>
-          You can report a post or comment. The person who created the community and
-          the admins of sma can then check it. The app doesn&apos;t show them who
-          sent the report.
+          A community has moderators: the person who created it, and the members that
+          this person or an admin of sma chose. The page of the community shows who they
+          are. Moderators can step down, and the creator and admins can take the role away.
         </li>
         <li>
-          The person who created a community can remove posts and comments there, and
-          ban people from it. Someone who is banned from a community can still read
-          it, but can&apos;t post, comment, vote or join there. If the person who created
-          the community deletes their account, only the admins can do this.
+          You can report a post or comment. The moderators of the community and the
+          admins of sma can then check it. The app doesn&apos;t show them who sent the
+          report.
+        </li>
+        <li>
+          Moderators can remove posts and comments in their community, and ban people from
+          it. Someone who is banned from a community can still read it, but can&apos;t
+          post, comment, vote or join there. If the person who created the community deletes
+          their account, the other moderators stay, and only admins can choose new ones.
         </li>
         <li>
           Admins can remove posts and comments everywhere, delete a community with
@@ -91,7 +96,7 @@ export default function TermsPage() {
         </li>
         <li>
           To keep spam out, there are limits on how often one account can post,
-          comment, vote, save posts, report and create communities.
+          comment, vote, save posts, report, create communities and add moderators.
         </li>
       </ul>
 

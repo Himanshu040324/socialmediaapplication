@@ -1,7 +1,7 @@
 import ManagerPanel from "@/components/ManagerPanel";
 import ReportList from "@/components/reports/ReportList";
 
-// The creator's list of open reports in the community.
+// The moderators' list of open reports in the community.
 export default function ReportsPanel({ reports, onRemoved }) {
   return (
     <ManagerPanel
