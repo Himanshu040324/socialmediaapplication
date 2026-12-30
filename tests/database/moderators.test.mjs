@@ -108,12 +108,11 @@ test("moderators can't ban the creator, each other or an admin", async () => {
   await cannot(moderator, "update posts set is_removed = true where id = $1", [post]);
 });
 
-test("moderators can't change the community itself, but its creator can", async () => {
-  const rename = "update communities set name = 'park' where id = $1";
-
-  await cannot(moderator, rename, [garden]);
-  await cannot(creator, "update communities set created_by = $2 where id = $1", [garden, author]);
-  await can(creator, rename, [garden]);
+test("nobody can change the community itself, or give it to someone else", async () => {
+  for (const person of [creator, moderator, admin]) {
+    await cannot(person, "update communities set name = 'park' where id = $1", [garden]);
+    await cannot(person, "update communities set created_by = $2 where id = $1", [garden, author]);
+  }
 });
 
 test("moderators only see and close the reports from their own community", async () => {

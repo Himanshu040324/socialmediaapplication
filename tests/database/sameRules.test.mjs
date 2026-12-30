@@ -6,7 +6,12 @@ import { ACCEPTED_TYPES, AVATARS, BANNERS, POST_IMAGES } from "@/lib/images/rule
 import { getUnbannableIds, MODERATOR_LIMIT } from "@/lib/moderators";
 import { getRateLimitError } from "@/lib/rateLimits";
 import { REPORT_REASONS } from "@/lib/reportReasons";
-import { getCommentError, getNameError, getPostBodyError } from "@/lib/validation";
+import {
+  getCommentError,
+  getLinkError,
+  getNameError,
+  getPostBodyError,
+} from "@/lib/validation";
 import { openDatabase } from "../support/database.mjs";
 import { garden, people, post } from "../support/sampleData.mjs";
 
@@ -16,15 +21,45 @@ const { creator, moderator, member } = people;
 const CHECK_FAILED = "23514";
 
 test("names of people and communities", async () => {
-  const rename = "update profiles set username = $2 where id = $1";
-  const addCommunity = "insert into communities (name, created_by) values ($2, $1)";
-
   for (const name of ["ab", "abc", "a".repeat(30), "a".repeat(31), "with space", "A_1", "é_é", ""]) {
-    for (const statement of [rename, addCommunity]) {
-      await sql("delete from rate_limits");
-      if (getNameError(name)) await cannot(member, statement, [member, name], CHECK_FAILED);
-      else await can(member, statement, [member, name]);
+    await sql("delete from rate_limits");
+    // People only choose a username while they have none.
+    await sql("update profiles set username = null where id = $1", [member]);
+
+    for (const [person, statement] of [
+      [member, "update profiles set username = $2 where id = $1"],
+      [creator, "insert into communities (name, created_by) values ($2, $1)"],
+    ]) {
+      if (getNameError(name)) await cannot(person, statement, [person, name], CHECK_FAILED);
+      else await can(person, statement, [person, name]);
     }
+  }
+});
+
+test("the link of a post", async () => {
+  const addLink = `insert into posts (community_id, author_id, title, type, link_url)
+    values ($1, $2, 'Hi', 'link', $3)`;
+  const links = [
+    "https://example.com",
+    "http://example.com/a?b=c#d",
+    "HTTPS://EXAMPLE.COM",
+    "https://example.com/with space",
+    `https://a.b/${"c".repeat(2036)}`,
+    `https://a.b/${"c".repeat(2037)}`,
+    "",
+    "example.com",
+    "//example.com",
+    "/feed",
+    "https://",
+    "https:///a",
+    "javascript:alert(1)",
+    "ftp://example.com",
+  ];
+
+  for (const link of links) {
+    await sql("delete from rate_limits");
+    if (getLinkError(link)) await cannot(member, addLink, [garden, member, link], CHECK_FAILED);
+    else await can(member, addLink, [garden, member, link]);
   }
 });
 
