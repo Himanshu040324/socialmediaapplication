@@ -5,6 +5,7 @@ import Link from "next/link";
 import FlairBadge from "@/components/FlairBadge";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
+import PostBookmark from "@/components/bookmarks/PostBookmark";
 import DeletePostButton from "@/components/posts/DeletePostButton";
 import EditPostForm from "@/components/posts/EditPostForm";
 import PostBody from "@/components/posts/PostBody";
@@ -17,9 +18,9 @@ function Dot() {
   return <span className="text-mv-dim text-xs">·</span>;
 }
 
-// A post from getPost in lib/posts.js, on its own page. Its author can edit and
-// delete it here, and other people can report it. `readOnly` is for people who are
-// banned from the community.
+// A post from getPost in lib/posts.js, on its own page. Everyone can save it here. Its
+// author can also edit and delete it, and other people can report it. `readOnly` is for
+// people who are banned from the community.
 export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
   const [isEditing, setIsEditing] = useState(false);
   const isOwn = post.author_id === viewerId;
@@ -94,7 +95,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
       </div>
 
       {/* Footer */}
-      <div className="px-4 md:px-6 py-3 border-t border-mv-border flex items-center gap-4">
+      <div className="px-4 md:px-6 py-3 border-t border-mv-border flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="flex items-center gap-1.5 text-xs text-mv-dim">
           <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
             <path
@@ -106,6 +107,8 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
           </svg>
           {commentCount} {commentCount === 1 ? "comment" : "comments"}
         </span>
+        {/* The form has a Save button too. */}
+        {!isEditing && <PostBookmark post={post} />}
         {canEdit && (
           <button
             type="button"

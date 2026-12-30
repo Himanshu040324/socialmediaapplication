@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import FlairBadge from "@/components/FlairBadge";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
+import PostBookmark from "@/components/bookmarks/PostBookmark";
 import { cn } from "@/lib/utils";
 
 function Dot() {
@@ -50,13 +51,15 @@ function CommentCount({ count }) {
 }
 
 // A post in a list, made by toPost in lib/feed.js. `banner` goes above the post
-// and `actions` in the bottom right corner. `readOnly` turns voting off.
+// and `actions` in the bottom right corner. `bookmarkButton` takes the place of the
+// usual Save button. `readOnly` turns voting off.
 export default function PostCard({
   post,
   showCommunity = true,
   showAuthor = true,
   readOnly = false,
   banner = null,
+  bookmarkButton = null,
   actions = null,
   className,
 }) {
@@ -155,7 +158,12 @@ export default function PostCard({
           )}
 
           <div className="flex items-center justify-between">
-            <CommentCount count={post.commentCount} />
+            <div className="flex items-center gap-4">
+              <CommentCount count={post.commentCount} />
+              <div onClick={(e) => e.stopPropagation()}>
+                {bookmarkButton ?? <PostBookmark post={post} />}
+              </div>
+            </div>
             {actions && (
               <div onClick={(e) => e.stopPropagation()}>{actions}</div>
             )}

@@ -57,7 +57,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>What you do in sma:</strong> your posts, comments, images and
-          votes, the communities you create or join, and the reports you send.
+          votes, the posts you save, the communities you create or join, and the reports
+          you send.
         </li>
         <li>
           <strong>Notifications:</strong> who commented on your post, replied to you
@@ -97,6 +98,10 @@ export default function PrivacyPage() {
           name.
         </li>
         <li>
+          <strong>Saved posts:</strong> only you can see which posts you saved. Nobody
+          gets a notification, and the app shows no totals.
+        </li>
+        <li>
           <strong>Joined communities:</strong> the pages show totals, not the names of
           the people behind them. Please don&apos;t rely on them staying secret.
         </li>
@@ -111,8 +116,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>The owner of sma:</strong> everything in the database, which
-          includes email addresses, votes and who sent a report. The app doesn&apos;t
-          show your email address to other people.
+          includes email addresses, votes, saved posts and who sent a report. The app
+          doesn&apos;t show your email address to other people.
         </li>
       </ul>
 
@@ -160,12 +165,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           When you delete your account, we delete your profile, your email address, your
-          password, your votes, the list of communities you joined, your notifications and
-          your pictures. Your posts with their images, your comments, the communities you
-          created and the reports you sent stay without your name. The links of those
-          images still contain the random number that your account had. If you don&apos;t
-          want your posts and comments to stay, delete them first, because you can&apos;t do
-          it afterwards.
+          password, your votes, your saved posts, the list of communities you joined, your
+          notifications and your pictures. Your posts with their images, your comments,
+          the communities you created and the reports you sent stay without your name. The
+          links of those images still contain the random number that your account had. If you
+          don&apos;t want your posts and comments to stay, delete them first, because you
+          can&apos;t do it afterwards.
         </li>
         <li>
           When you replace your picture or banner, the old file is deleted from our

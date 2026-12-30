@@ -8,7 +8,7 @@ export default function DeletionSummary({ username, isBanned }) {
       <ul className={LIST}>
         <li>your profile, your email address and how you sign in</li>
         <li>your votes, so the scores change</li>
-        <li>your joined communities and your notifications</li>
+        <li>your saved posts, your joined communities and your notifications</li>
       </ul>
 
       <h2 className="font-semibold text-mv-text">This stays</h2>
