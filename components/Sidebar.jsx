@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { logoutAction } from "@/actions/logoutAction";
 import LegalLinks from "@/components/legal/LegalLinks";
+import {
+  COMMUNITIES_PATH,
+  getCommunitiesHref,
+  parseCommunitySort,
+} from "@/lib/communityView";
 import {
   Home,
   Compass,
@@ -24,7 +29,7 @@ const navItems = [
     group: "Main",
     links: [
       { href: "/feed", label: "Home", icon: Home },
-      { href: "/communities", label: "Communities", icon: Compass },
+      { href: COMMUNITIES_PATH, label: "Communities", icon: Compass },
       { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
@@ -40,8 +45,8 @@ const navItems = [
     group: "Discover",
     links: [
       { href: "/stats", label: "Stats", icon: BarChart2 },
-      { href: "/communities?sort=top", label: "Trending", icon: TrendingUp },
-      { href: "/communities?sort=new", label: "New Communities", icon: Users },
+      { href: getCommunitiesHref("top"), label: "Trending", icon: TrendingUp },
+      { href: getCommunitiesHref("new"), label: "New Communities", icon: Users },
     ],
   },
 ];
@@ -101,14 +106,24 @@ function UserAvatar({ avatarUrl, userName, size = 36 }) {
   );
 }
 
+// The link of the page that is open. The lists of communities have the same path, so
+// the address says which one it is.
+function getCurrentHref(pathname, searchParams) {
+  return pathname === COMMUNITIES_PATH
+    ? getCommunitiesHref(parseCommunitySort(searchParams.getAll("sort")))
+    : pathname;
+}
+
+// The value for `aria-current`: "page" for the link of the open page, "true" for the
+// link of the part of the site that the page is in.
+function getAriaCurrent(href, currentHref) {
+  if (href === currentHref) return "page";
+  return currentHref.startsWith(`${href}/`) ? "true" : undefined;
+}
+
 // Fills the box it is put in: the column next to the page, or the menu on small screens.
 export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
-  const pathname = usePathname();
-
-  const isActive = (href) => {
-    const base = href.split("?")[0];
-    return pathname === base || (base !== "/feed" && pathname.startsWith(base));
-  };
+  const currentHref = getCurrentHref(usePathname(), useSearchParams());
 
   return (
     <div
@@ -174,11 +189,13 @@ export default function Sidebar({ userId, userName, avatarUrl, isAdmin }) {
               style={{ display: "flex", flexDirection: "column", gap: "2px" }}
             >
               {links.map(({ href, label, icon: Icon }) => {
-                const active = isActive(href);
+                const ariaCurrent = getAriaCurrent(href, currentHref);
+                const active = ariaCurrent !== undefined;
                 return (
                   <Link
                     key={href}
                     href={href}
+                    aria-current={ariaCurrent}
                     style={{
                       display: "flex",
                       alignItems: "center",

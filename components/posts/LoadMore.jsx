@@ -5,18 +5,24 @@ import { useEffect, useEffectEvent, useRef } from "react";
 // How far below the screen the end of the list may be when the next page loads.
 const LOAD_AHEAD = "600px";
 
-function getMessage(status, hasMore) {
-  if (status === "loading") return "Loading more posts…";
+function getMessage({ status, hasMore, itemName, endMessage }) {
+  if (status === "loading") return `Loading more ${itemName}…`;
   if (status === "error") {
-    return "Could not load the posts. Check your connection and try again.";
+    return `Could not load the ${itemName}. Check your connection and try again.`;
   }
-  return hasMore ? "" : "You're all caught up";
+  return hasMore ? "" : endMessage;
 }
 
-// The end of a list of posts. The next page loads when it gets close to the
+// The end of a list from usePagedList. The next page loads when it gets close to the
 // screen, and the button does the same for people who don't scroll. After an
 // error, only the button tries again.
-export default function LoadMore({ status, hasMore, onLoadMore }) {
+export default function LoadMore({
+  status,
+  hasMore,
+  onLoadMore,
+  itemName = "posts",
+  endMessage = "You're all caught up",
+}) {
   const endRef = useRef(null);
   const loadMore = useEffectEvent(onLoadMore);
   const isWaiting = hasMore && status === "idle";
@@ -27,8 +33,10 @@ export default function LoadMore({ status, hasMore, onLoadMore }) {
     if (!isWaiting) return;
 
     const observer = new IntersectionObserver(
-      ([end]) => {
-        if (end.isIntersecting) loadMore();
+      (changes) => {
+        // On a busy device several changes come at once, and only the last one still
+        // counts.
+        if (changes.at(-1).isIntersecting) loadMore();
       },
       { rootMargin: `0px 0px ${LOAD_AHEAD} 0px` },
     );
@@ -42,7 +50,7 @@ export default function LoadMore({ status, hasMore, onLoadMore }) {
         role="status"
         className={`text-xs ${status === "error" ? "text-red-400" : "text-mv-dim"}`}
       >
-        {getMessage(status, hasMore)}
+        {getMessage({ status, hasMore, itemName, endMessage })}
       </p>
       {/* Not `disabled` while loading, or keyboard users would lose their place. */}
       {hasMore && (
