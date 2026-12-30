@@ -5,6 +5,7 @@ import Link from "next/link";
 import FlairBadge from "@/components/FlairBadge";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
+import PersonMenuButton from "@/components/blocks/PersonMenuButton";
 import PostBookmark from "@/components/bookmarks/PostBookmark";
 import DeletePostButton from "@/components/posts/DeletePostButton";
 import EditPostForm from "@/components/posts/EditPostForm";
@@ -20,11 +21,12 @@ function Dot() {
 }
 
 // A post from getPost in lib/posts.js, on its own page. Everyone can save and share it
-// here. Its author can also edit and delete it, and other people can report it. `readOnly` is for
-// people who are banned from the community.
+// here. Its author can also edit and delete it, and other people can report it or block the
+// author. `readOnly` is for people who are banned from the community.
 export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
   const [isEditing, setIsEditing] = useState(false);
   const isOwn = post.author_id === viewerId;
+  const hasPersonMenu = !isOwn && post.authorName !== null;
   const canEdit = isOwn && post.type === "text" && !post.is_removed && !readOnly;
 
   return (
@@ -32,7 +34,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
       className={`bg-mv-surface border rounded-2xl overflow-hidden mb-4
         ${post.is_removed ? "border-red-500/20 opacity-80" : "border-mv-border"}`}
     >
-      <div className="flex gap-0">
+      <div className="relative flex gap-0">
         <VoteButtons
           postId={post.id}
           initialScore={post.score}
@@ -42,7 +44,9 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
 
         <div className="flex-1 p-4 md:p-6 min-w-0">
           {/* Meta */}
-          <div className="flex items-center gap-2 flex-wrap mb-3">
+          <div
+            className={`flex items-center gap-2 flex-wrap mb-3 ${hasPersonMenu ? "pr-7" : ""}`}
+          >
             <Link
               href={`/c/${post.community.name}`}
               className="text-xs font-bold text-mv-text hover:text-mv-accent transition-colors"
@@ -93,6 +97,14 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
             <PostBody post={post} />
           )}
         </div>
+
+        {hasPersonMenu && (
+          <PersonMenuButton
+            person={{ id: post.author_id, name: post.authorName }}
+            isBlocked={post.author_is_blocked}
+            className="absolute right-2.5 top-2.5 md:right-4 md:top-4"
+          />
+        )}
       </div>
 
       {/* Footer */}

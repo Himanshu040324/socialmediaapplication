@@ -30,6 +30,19 @@ export default async function SettingsPage() {
           />
         </SettingsSection>
 
+        <SettingsSection title="Blocked people">
+          <p className="mb-3 text-sm text-mv-muted">
+            You don&apos;t see what the people you blocked post. Nobody else can see this
+            list.
+          </p>
+          <Link
+            href="/settings/blocked"
+            className="text-sm font-medium text-mv-accent underline underline-offset-2 hover:text-mv-text"
+          >
+            See who you blocked
+          </Link>
+        </SettingsSection>
+
         <SettingsSection title="Delete account">
           <p className="mb-3 text-sm text-mv-muted">
             Your profile and your private information are deleted. Your posts and comments

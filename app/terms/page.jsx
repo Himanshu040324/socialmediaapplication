@@ -96,7 +96,8 @@ export default function TermsPage() {
         </li>
         <li>
           To keep spam out, there are limits on how often one account can post,
-          comment, vote, save posts, report, create communities and add moderators.
+          comment, vote, save posts, report, block people, create communities and add
+          moderators.
         </li>
       </ul>
 

@@ -9,8 +9,8 @@ export default function DeletionSummary({ username, isBanned }) {
         <li>your profile, your email address and how you sign in</li>
         <li>your votes, so the scores change</li>
         <li>
-          your saved posts, your joined communities, your roles as a moderator and your
-          notifications
+          your saved posts, your joined communities, your roles as a moderator, your
+          notifications and the list of people you blocked
         </li>
       </ul>
 

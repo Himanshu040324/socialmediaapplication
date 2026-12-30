@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { createClient } from "@/utils/supabase/client";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
 import ModMenu from "@/components/ModMenu";
+import PersonMenuButton from "@/components/blocks/PersonMenuButton";
 import DeleteCommentButton from "@/components/comments/DeleteCommentButton";
 import EditCommentForm from "@/components/comments/EditCommentForm";
 import ReportButton from "@/components/reports/ReportButton";
 import { getCommentAnchor, getIdsAbove } from "@/lib/commentLink";
-import { addComment, countComments } from "@/lib/comments";
+import { addComment, countComments, isHiddenByBlock } from "@/lib/comments";
 import { getUserVote } from "@/lib/votes";
 
 const MAX_DEPTH = 6;
@@ -22,6 +23,15 @@ const LINKED = "border-mv-primary ring-1 ring-mv-primary/50";
 
 function Divider() {
   return <span className="text-mv-border text-xs select-none">|</span>;
+}
+
+// The text that takes the place of a comment, or null when it can be shown.
+function getPlaceholder({ comment, isRemoved, isMod, isBlockedOpen }) {
+  if (comment.deleted_at) return "[deleted]";
+  if (comment.author_is_blocked && (!isBlockedOpen || isHiddenByBlock(comment))) {
+    return "[comment by someone you blocked]";
+  }
+  return isRemoved && !isMod ? "[comment removed by moderator]" : null;
 }
 
 function Replies({ replies, thread, depth }) {
@@ -56,6 +66,7 @@ function Comment({ comment, thread, depth = 0 }) {
   const [replyError, setReplyError] = useState("");
   const [isPending, startTransition] = useTransition();
   const [isRemoved, setIsRemoved] = useState(comment.is_removed ?? false);
+  const wrapperRef = useRef(null);
 
   const supabase = createClient();
 
@@ -68,7 +79,13 @@ function Comment({ comment, thread, depth = 0 }) {
   const wrapperClass = `mt-2.5 scroll-mt-18 ${isIndented ? "md:ml-5" : ""}`;
   const anchor = getCommentAnchor(comment.id);
   const isLinked = comment.id === linkedCommentId;
+  // Moderators often come for a comment because it was reported.
+  const [isBlockedOpen, setIsBlockedOpen] = useState(
+    isLinked && comment.author_is_blocked,
+  );
   const isOwn = comment.author_id === userId;
+  const authorName = comment.profiles?.username;
+  const placeholder = getPlaceholder({ comment, isRemoved, isMod, isBlockedOpen });
 
   // A link to one of the replies opens the thread again. After that, the user can still
   // close it.
@@ -108,10 +125,21 @@ function Comment({ comment, thread, depth = 0 }) {
     if (id === comment.id) setIsRemoved(removed);
   }
 
-  // ── Placeholder for a deleted comment, or a removed one (non-mod view) ──────
-  if (comment.deleted_at || (isRemoved && !isMod)) {
+  function showBlocked() {
+    setIsBlockedOpen(true);
+    // The button that has the focus goes away.
+    wrapperRef.current.focus();
+  }
+
+  // ── Placeholder for a deleted, removed (non-mod view) or blocked comment ────
+  if (placeholder) {
     return (
-      <div id={anchor} className={wrapperClass}>
+      <div
+        id={anchor}
+        ref={wrapperRef}
+        tabIndex={-1}
+        className={`${wrapperClass} outline-none`}
+      >
         <div className="flex gap-0 min-w-0">
           {isIndented && (
             <div className="w-4 shrink-0 flex justify-center md:mr-2 self-stretch">
@@ -122,9 +150,17 @@ function Comment({ comment, thread, depth = 0 }) {
             <div
               className={`bg-mv-surface-2 border rounded-xl px-4 py-3 ${isLinked ? LINKED : "border-mv-border"}`}
             >
-              <p className="text-xs text-mv-dim italic">
-                {comment.deleted_at ? "[deleted]" : "[comment removed by moderator]"}
-              </p>
+              <p className="text-xs text-mv-dim italic">{placeholder}</p>
+              {/* Only moderators and admins get the text. */}
+              {comment.author_is_blocked && !isHiddenByBlock(comment) && (
+                <button
+                  type="button"
+                  onClick={showBlocked}
+                  className="mt-1.5 text-xs font-medium text-mv-accent hover:text-mv-text transition-colors"
+                >
+                  Show comment
+                </button>
+              )}
             </div>
             {/* Still render replies so thread structure is preserved */}
             {!collapsed && hasReplies && (
@@ -138,7 +174,12 @@ function Comment({ comment, thread, depth = 0 }) {
 
   // ── Full comment ───────────────────────────────────────────────────────────
   return (
-    <div id={anchor} className={wrapperClass}>
+    <div
+      id={anchor}
+      ref={wrapperRef}
+      tabIndex={-1}
+      className={`${wrapperClass} outline-none`}
+    >
       <div className="flex gap-0 min-w-0">
         {/* Thread line */}
         {isIndented && (
@@ -284,6 +325,17 @@ function Comment({ comment, thread, depth = 0 }) {
               <>
                 <Divider />
                 <ReportButton type="comment" id={comment.id} />
+              </>
+            )}
+
+            {!isOwn && authorName && (
+              <>
+                <Divider />
+                <PersonMenuButton
+                  person={{ id: comment.author_id, name: authorName }}
+                  isBlocked={comment.author_is_blocked}
+                  fallbackFocusRef={wrapperRef}
+                />
               </>
             )}
 

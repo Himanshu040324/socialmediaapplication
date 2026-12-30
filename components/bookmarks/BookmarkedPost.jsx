@@ -17,7 +17,8 @@ function RemovedBanner() {
 // page, so that they can save it again after a wrong click.
 export default function BookmarkedPost({ post }) {
   const bookmark = useBookmark(post);
-  const Card = post.deleted_at || post.is_removed ? UnavailablePost : PostCard;
+  const isUnavailable = post.isHidden || post.deleted_at || post.is_removed;
+  const Card = isUnavailable ? UnavailablePost : PostCard;
 
   return (
     <Card

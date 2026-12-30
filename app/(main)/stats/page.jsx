@@ -84,22 +84,22 @@ export default async function StatsRoute() {
     }));
 
   // ─── 2. Top posts today ─────────────────────────────────────────────────────
+  // Without the ones by people that the viewer has blocked, also for moderators
   const { data: todayPosts } = await supabase
-    .from("posts")
+    .from("readable_posts")
     .select(
       `
     id, title, type, created_at, score,
-    author_id,
+    author_id, comment_count,
     profiles:public_profiles!posts_author_id_fkey(username),
     communities(id, name),
-    comments(id),
     flairs(id, name, color)
   `,
     )
     .gte("created_at", day1ago)
     .eq("is_removed", false)
+    .eq("author_is_blocked", false)
     .is("deleted_at", null)
-    .is("comments.deleted_at", null)
     .order("created_at", { ascending: false });
 
   const topPostsToday = (todayPosts ?? [])
@@ -111,7 +111,7 @@ export default async function StatsRoute() {
       author: p.profiles?.username ?? "deleted",
       community: p.communities?.name ?? "",
       score: p.score ?? 0,
-      commentCount: p.comments?.length ?? 0,
+      commentCount: p.comment_count,
       flair: Array.isArray(p.flairs)
         ? (p.flairs[0] ?? null)
         : (p.flairs ?? null),

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
+import PersonMenu from "@/components/blocks/PersonMenu";
 import MobileMenu from "@/components/navigation/MobileMenu";
 import NotificationsProvider from "@/components/notifications/NotificationsProvider";
 import { getCurrentUser, requireUser } from "@/lib/auth";
@@ -48,6 +49,7 @@ export default async function MainLayout({ children }) {
           <main className="flex-1 min-w-0 md:p-6 bg-mv-bg">{children}</main>
         </div>
       </div>
+      <PersonMenu />
     </NotificationsProvider>
   );
 }

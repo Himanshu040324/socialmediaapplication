@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import CommentSection from "@/components/CommentSection";
 import BanNotice from "@/components/bans/BanNotice";
+import BlockedNotice from "@/components/blocks/BlockedNotice";
 import MissingCommentNotice from "@/components/comments/MissingCommentNotice";
 import DeletedPost from "@/components/posts/DeletedPost";
 import PostDetail from "@/components/posts/PostDetail";
@@ -12,7 +13,7 @@ import { parseLinkedComment } from "@/lib/commentLink";
 import { countComments, getComments } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
 import { isModerator } from "@/lib/moderators";
-import { getPost } from "@/lib/posts";
+import { getBlockedPost, getPost } from "@/lib/posts";
 
 export default async function PostPage({ params, searchParams }) {
   const { id } = await params;
@@ -21,11 +22,15 @@ export default async function PostPage({ params, searchParams }) {
 
   const user = await requireUser();
 
-  const post = await getPost(supabase, id, user.id);
+  const post =
+    (await getPost(supabase, id, user.id)) ??
+    (await getBlockedPost(supabase, id, user.id));
   if (!post) redirect("/feed");
 
   const { community } = post;
   const isDeleted     = post.deleted_at !== null
+  // Without its content, because the user has blocked the author.
+  const isHidden      = post.isHidden === true
   // A banned person can still read the post.
   const [isMod, { isAdmin }, ban] = await Promise.all([
     isModerator(supabase, community.id),
@@ -70,9 +75,17 @@ export default async function PostPage({ params, searchParams }) {
         </div>
       )}
 
-      {isDeleted ? (
-        <DeletedPost post={post} />
-      ) : (
+      {post.author_is_blocked && (
+        <BlockedNotice person={{ id: post.author_id, name: post.authorName }}>
+          {isHidden
+            ? "Unblock them to see this post."
+            : "You still see this post, so that you can moderate it."}
+        </BlockedNotice>
+      )}
+
+      {isDeleted && <DeletedPost post={post} />}
+
+      {!isDeleted && !isHidden && (
         <PostDetail
           post={post}
           viewerId={user.id}
@@ -81,7 +94,7 @@ export default async function PostPage({ params, searchParams }) {
         />
       )}
 
-      {(!isDeleted || comments.length > 0) && (
+      {((!isDeleted && !isHidden) || comments.length > 0) && (
         <CommentSection
           postId={post.id}
           userId={user.id}
@@ -90,7 +103,7 @@ export default async function PostPage({ params, searchParams }) {
           communityName={community.name}
           isMod={canRemove}
           canBan={isMod}
-          readOnly={isBanned || isDeleted}
+          readOnly={isBanned || isDeleted || isHidden}
           linkedCommentId={linkedCommentId}
         />
       )}

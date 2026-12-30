@@ -4,9 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { Settings } from "lucide-react";
 import EditProfileModal from "@/components/EditProfileModal";
+import BlockButton from "@/components/blocks/BlockButton";
+import BlockedNotice from "@/components/blocks/BlockedNotice";
 import PostCard from "@/components/posts/PostCard";
 import PostList from "@/components/posts/PostList";
 import { usePostFeed } from "@/lib/usePostFeed";
+import { cn } from "@/lib/utils";
 
 // For the buttons on the banner.
 const BANNER_BUTTON =
@@ -19,10 +22,12 @@ function joinedDate(dateStr) {
   });
 }
 
-function EmptyPosts({ isOwner }) {
+function EmptyPosts({ isOwner, isBlocked }) {
   return (
     <div className="bg-mv-surface border border-mv-border rounded-2xl py-14 text-center">
-      <p className="text-sm text-mv-muted font-medium">No posts yet</p>
+      <p className="text-sm text-mv-muted font-medium">
+        {isBlocked ? "No posts to show" : "No posts yet"}
+      </p>
       {isOwner && (
         <p className="text-xs text-mv-dim mt-1">
           Head to a community and share something!
@@ -34,7 +39,7 @@ function EmptyPosts({ isOwner }) {
 
 // ─── Main ProfilePage ─────────────────────────────────────────────────────────
 // `query` and `firstPage` are for usePostFeed. `postCount` is null when the posts
-// couldn't be counted.
+// couldn't be counted. `isBlocked` says whether the user has blocked this person.
 export default function ProfilePage({
   profile: initialProfile,
   karma,
@@ -42,10 +47,13 @@ export default function ProfilePage({
   firstPage,
   postCount,
   isOwner,
+  isBlocked = false,
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [editOpen, setEditOpen] = useState(false);
-  const feed = usePostFeed({ query, firstPage });
+  // The list starts again when the user blocks or unblocks this person.
+  const feed = usePostFeed({ query: { ...query, isBlocked }, firstPage });
+  const person = { id: profile.id, name: profile.username };
 
   const DEFAULT_BANNER =
     "linear-gradient(135deg, var(--mv-surface-2) 0%, var(--mv-border) 100%)";
@@ -69,7 +77,13 @@ export default function ProfilePage({
             />
           )}
 
-          {/* Buttons for the owner — top right of banner */}
+          {/* Buttons — top right of banner */}
+          {!isOwner && !isBlocked && (
+            <BlockButton
+              person={person}
+              className={cn(BANNER_BUTTON, "absolute top-3 right-3")}
+            />
+          )}
           {isOwner && (
             <div className="absolute top-3 right-3 flex gap-2">
               <button onClick={() => setEditOpen(true)} className={BANNER_BUTTON}>
@@ -198,6 +212,13 @@ export default function ProfilePage({
         </div>
       </div>
 
+      {isBlocked && (
+        <BlockedNotice person={person}>
+          You don&apos;t see their posts and comments. If you moderate a community, you
+          still see the ones there.
+        </BlockedNotice>
+      )}
+
       {/* ── Posts section ── */}
       <div className="mb-4">
         <h2 className="text-sm font-bold text-mv-text mb-3">
@@ -212,7 +233,7 @@ export default function ProfilePage({
           renderPost={(post) => (
             <PostCard key={post.id} post={post} showAuthor={false} />
           )}
-          emptyState={<EmptyPosts isOwner={isOwner} />}
+          emptyState={<EmptyPosts isOwner={isOwner} isBlocked={isBlocked} />}
         />
       </div>
 
