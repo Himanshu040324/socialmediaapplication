@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { getHomePath } from "@/lib/homePath";
+import { getPathAfterSignIn } from "@/lib/afterSignIn";
 import { finishSigningInAgain } from "@/lib/signInAgain";
 
 // Google and GitHub sign-ins come back here with a one-time code.
@@ -29,5 +29,5 @@ export async function GET(request) {
   // If they chose another account at Google or GitHub, this is an ordinary sign-in.
   if (data.user.id === returningUserId) redirect("/delete-account");
 
-  redirect(await getHomePath(supabase, data.user.id));
+  redirect(await getPathAfterSignIn(supabase, data.user.id));
 }

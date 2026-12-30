@@ -6,6 +6,7 @@ import FlairBadge from "@/components/FlairBadge";
 import TimeAgo from "@/components/TimeAgo";
 import VoteButtons from "@/components/VoteButtons";
 import PostBookmark from "@/components/bookmarks/PostBookmark";
+import ShareButton from "@/components/posts/ShareButton";
 import { cn } from "@/lib/utils";
 
 function Dot() {
@@ -157,12 +158,17 @@ export default function PostCard({
             <LinkPill url={post.link_url} />
           )}
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <CommentCount count={post.commentCount} />
               <div onClick={(e) => e.stopPropagation()}>
                 {bookmarkButton ?? <PostBookmark post={post} />}
               </div>
+              {!post.is_removed && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <ShareButton post={post} />
+                </div>
+              )}
             </div>
             {actions && (
               <div onClick={(e) => e.stopPropagation()}>{actions}</div>

@@ -9,6 +9,7 @@ import PostBookmark from "@/components/bookmarks/PostBookmark";
 import DeletePostButton from "@/components/posts/DeletePostButton";
 import EditPostForm from "@/components/posts/EditPostForm";
 import PostBody from "@/components/posts/PostBody";
+import ShareButton from "@/components/posts/ShareButton";
 import ReportButton from "@/components/reports/ReportButton";
 
 const OWNER_BUTTON =
@@ -18,8 +19,8 @@ function Dot() {
   return <span className="text-mv-dim text-xs">·</span>;
 }
 
-// A post from getPost in lib/posts.js, on its own page. Everyone can save it here. Its
-// author can also edit and delete it, and other people can report it. `readOnly` is for
+// A post from getPost in lib/posts.js, on its own page. Everyone can save and share it
+// here. Its author can also edit and delete it, and other people can report it. `readOnly` is for
 // people who are banned from the community.
 export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -109,6 +110,7 @@ export default function PostDetail({ post, viewerId, commentCount, readOnly }) {
         </span>
         {/* The form has a Save button too. */}
         {!isEditing && <PostBookmark post={post} />}
+        {!post.is_removed && <ShareButton post={post} />}
         {canEdit && (
           <button
             type="button"
