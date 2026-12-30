@@ -5,12 +5,19 @@ import { useState } from "react";
 // A password input with a button to show what was typed. `mark` is the drawing on
 // the lock, `children` go below the input, and extra props go to the input. It needs
 // the styles from FieldStyles, which AuthCard has built in.
-export default function PasswordField({ name, label, mark, children, ...inputProps }) {
+export default function PasswordField({
+  name,
+  id = name,
+  label,
+  mark,
+  children,
+  ...inputProps
+}) {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
     <div className="field">
-      <label htmlFor={name} className="field-label">{label}</label>
+      <label htmlFor={id} className="field-label">{label}</label>
       <div className="input-wrap">
         <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
           <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
@@ -18,7 +25,7 @@ export default function PasswordField({ name, label, mark, children, ...inputPro
           {mark}
         </svg>
         <input
-          id={name} name={name}
+          id={id} name={name}
           type={isVisible ? "text" : "password"}
           className="input" required
           {...inputProps}

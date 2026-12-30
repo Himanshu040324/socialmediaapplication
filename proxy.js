@@ -7,6 +7,7 @@ import { rememberPost } from "@/lib/afterSignIn";
 const PUBLIC_PATHS = new Set([
   "/",
   "/auth/callback",
+  "/confirm-email",
   "/forgot-password",
   "/reset-password",
   "/terms",
