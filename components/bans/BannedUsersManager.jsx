@@ -5,6 +5,9 @@ import Link from "next/link";
 import { banUser, unbanUser } from "@/actions/moderationActions";
 import BanReasonForm from "@/components/bans/BanReasonForm";
 import ManagerPanel from "@/components/ManagerPanel";
+import { callAction } from "@/lib/callAction";
+
+const CONNECTION_ERROR = "Could not save this. Check your connection and try again.";
 
 const ROW_BUTTON =
   "h-7 px-2.5 text-xs font-medium rounded-lg border border-mv-border text-mv-dim hover:text-mv-text hover:border-mv-primary transition-colors disabled:opacity-40";
@@ -25,7 +28,10 @@ function BannedUserRow({ ban, communityId }) {
 
   // Banning someone again replaces the reason.
   async function saveReason(reason) {
-    const result = await banUser(ban.userId, communityId, reason);
+    const result = await callAction(
+      () => banUser(ban.userId, communityId, reason),
+      CONNECTION_ERROR,
+    );
     if (!result.error) setEditing(false);
     return result;
   }
@@ -33,7 +39,10 @@ function BannedUserRow({ ban, communityId }) {
   function handleUnban() {
     setError("");
     startTransition(async () => {
-      const result = await unbanUser(ban.userId, communityId);
+      const result = await callAction(
+        () => unbanUser(ban.userId, communityId),
+        CONNECTION_ERROR,
+      );
       if (result.error) setError(result.error);
     });
   }
@@ -92,7 +101,7 @@ function BannedUserRow({ ban, communityId }) {
   );
 }
 
-// The creator's list of people banned from the community. The server actions
+// The moderators' list of people banned from the community. The server actions
 // reload the page's data, so `bans` is always up to date.
 export default function BannedUsersManager({ communityId, bans }) {
   return (

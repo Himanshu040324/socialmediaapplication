@@ -29,6 +29,11 @@ const ICONS = {
       <circle cx="7" cy="7" r="2" stroke="currentColor" strokeWidth="1.2" />
     </svg>
   ),
+  moderator_added: (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <path d="M7 1.5L2 4v3.5C2 10.54 4.24 13 7 13s5-2.46 5-5.5V4L7 1.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 
 const COLORS = {
@@ -36,6 +41,7 @@ const COLORS = {
   post_comment: "text-mv-accent bg-mv-accent/10",
   comment_reply: "text-mv-muted bg-mv-surface-2",
   mention: "text-mv-pink bg-mv-pink/10",
+  moderator_added: "text-mv-primary bg-mv-primary/10",
 };
 
 const ACTIONS = {
@@ -47,6 +53,16 @@ const ACTIONS = {
 function NotificationText({ notification }) {
   const { type, actor_name: actor } = notification;
   if (type === "post_upvote") return "Someone upvoted your post";
+  if (type === "moderator_added") {
+    return (
+      <>
+        You&apos;re now a moderator of{" "}
+        <span className="font-semibold text-mv-text wrap-anywhere">
+          c/{notification.community_name}
+        </span>
+      </>
+    );
+  }
   if (!ACTIONS[type]) return "New notification";
 
   return (
@@ -56,8 +72,8 @@ function NotificationText({ notification }) {
   );
 }
 
-// One notification, for the bell (`compact`) and the notifications page. It opens the post
-// or comment that it is about. `onOpen` runs when it is clicked.
+// One notification, for the bell (`compact`) and the notifications page. It opens the post,
+// comment or community that it is about. `onOpen` runs when it is clicked.
 export default function NotificationRow({ notification, compact = false, onOpen }) {
   const { isRead, markRead } = useNotifications();
   const isUnread = !isRead(notification);

@@ -7,6 +7,7 @@ import BanNotice from "@/components/bans/BanNotice";
 import BannedUsersManager from "@/components/bans/BannedUsersManager";
 import CreatorNotMemberNotice from "@/components/communities/CreatorNotMemberNotice";
 import MembershipButton from "@/components/communities/MembershipButton";
+import ModeratorsPanel from "@/components/moderators/ModeratorsPanel";
 import CommunityPostCard from "@/components/posts/CommunityPostCard";
 import FlairFilter from "@/components/posts/FlairFilter";
 import PostList from "@/components/posts/PostList";
@@ -24,7 +25,7 @@ function joinedDate(dateStr) {
 }
 
 // Pinned posts first and removed ones last. They arrive in this order, and this
-// keeps it right after the creator pins or removes one.
+// keeps it right after a moderator pins or removes one.
 function arrangePosts(posts) {
   const getPlace = (post) => (post.is_removed ? 2 : post.is_pinned ? 0 : 1);
   return [...posts].sort((a, b) => getPlace(a) - getPlace(b));
@@ -72,12 +73,16 @@ function EmptyPosts({ hasFilter, onClearFilter, submitHref }) {
 // ─── Main CommunityPage ───────────────────────────────────────────────────────
 // `membership` is for useMembership. `query` and `firstPage` are for usePostFeed.
 // `postCount` is null when the posts couldn't be counted. `ban` is the user's own
-// ban, or null. `bans` and `reports` are only for the creator: all bans and the open
-// reports.
+// ban, or null. `isMod` is true for everyone in `moderators`, which includes the creator.
+// `bans` and `reports` are only for them: all bans and the open reports.
 export default function CommunityPage({
   community,
   membership,
+  viewerId,
   isCreator,
+  isMod,
+  moderators,
+  canManageModerators,
   view,
   query,
   firstPage,
@@ -98,7 +103,6 @@ export default function CommunityPage({
   const feed = usePostFeed({ query, firstPage });
   const { view: shownView, isPending, changeView } = useFeedView(view);
 
-  const isMod = isCreator;
   const isBanned = ban !== null;
 
   const membershipButton = (
@@ -194,7 +198,8 @@ export default function CommunityPage({
                   Create Post
                 </Link>
               )}
-              {!isCreator && !isBanned && membershipButton}
+              {/* Moderators are always members, so they step down before they leave. */}
+              {!isMod && !isBanned && membershipButton}
             </div>
           </div>
 
@@ -270,27 +275,6 @@ export default function CommunityPage({
                 </span>
               </span>
             </div>
-            {community.profiles?.username && (
-              <div className="flex items-center gap-1.5 text-xs text-mv-dim">
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" className="shrink-0">
-                  <path
-                    d="M7 1.5L2 4v3.5C2 10.54 4.24 13 7 13s5-2.46 5-5.5V4L7 1.5z"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>
-                  Moderated by{" "}
-                  <Link
-                    href={`/u/${community.profiles.username}`}
-                    className="font-semibold text-mv-accent hover:text-mv-text transition-colors"
-                  >
-                    u/{community.profiles.username}
-                  </Link>
-                </span>
-              </div>
-            )}
             <div className="flex items-center gap-1.5 text-xs text-mv-dim">
               <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
                 <path
@@ -325,6 +309,12 @@ export default function CommunityPage({
               />
             </>
           )}
+          <ModeratorsPanel
+            communityId={community.id}
+            moderators={moderators}
+            viewerId={viewerId}
+            canManage={canManageModerators}
+          />
         </div>
       </div>
 

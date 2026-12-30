@@ -3,65 +3,57 @@
 import { createClient } from '@/utils/supabase/server'
 import { getAdminAccess } from '@/lib/adminAuth'
 import { requireUser } from '@/lib/auth'
+import { checkModerator } from '@/lib/moderators'
 import { parseBanReason } from '@/lib/validation'
 import { revalidatePath } from 'next/cache'
 
-// ─── Guard: verify the calling user is this community's creator ───────────────
-async function assertMod(supabase, communityId) {
-  const user = await requireUser()
+// The code of an error from the database when its rules refuse a change.
+const REFUSED_CODE = '42501'
 
-  const { data: community } = await supabase
-    .from('communities')
-    .select('created_by, name')
-    .eq('id', communityId)
-    .single()
-
-  if (!community || community.created_by !== user.id) {
-    throw new Error('Not authorized — must be community moderator')
-  }
-
-  return { user, community }
-}
-
-// ─── Remove / restore a post ──────────────────────────────────────────────────
-export async function removePost(postId, communityId, remove = true) {
+// ─── Change a post of the community ───────────────────────────────────────────
+// The access rules skip posts that the user may not change, without an error, so a
+// change that touched no rows is a failure.
+async function changePost(postId, communityId, changes) {
+  await requireUser()
   const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
+  const { name, error: moderatorError } = await checkModerator(supabase, communityId)
+  if (moderatorError) return { error: moderatorError }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('posts')
-    .update({ is_removed: remove })
+    .update(changes)
     .eq('id', postId)
+    .eq('community_id', communityId)
+    .select('id')
 
   if (error) return { error: error.message }
+  if (data.length === 0) return { error: 'Nothing was changed. The post may no longer exist.' }
 
-  revalidatePath(`/c/${community.name}`)
+  revalidatePath(`/c/${name}`)
   revalidatePath(`/post/${postId}`)
   return { success: true }
 }
 
+// ─── Remove / restore a post ──────────────────────────────────────────────────
+export async function removePost(postId, communityId, remove = true) {
+  return changePost(postId, communityId, { is_removed: remove })
+}
+
 // ─── Pin / unpin a post ───────────────────────────────────────────────────────
 export async function pinPost(postId, communityId, pin = true) {
-  const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
-
-  const { error } = await supabase
-    .from('posts')
-    .update({ is_pinned: pin })
-    .eq('id', postId)
-
-  if (error) return { error: error.message }
-
-  revalidatePath(`/c/${community.name}`)
-  return { success: true }
+  return changePost(postId, communityId, { is_pinned: pin })
 }
 
 // ─── Remove / restore a comment ───────────────────────────────────────────────
 // Admins may do this in every community.
 export async function removeComment(commentId, communityId, remove = true) {
+  await requireUser()
   const supabase = await createClient()
   const { isAdmin } = await getAdminAccess()
-  if (!isAdmin) await assertMod(supabase, communityId)
+  if (!isAdmin) {
+    const { error: moderatorError } = await checkModerator(supabase, communityId)
+    if (moderatorError) return { error: moderatorError }
+  }
 
   const { data, error } = await supabase
     .from('comments')
@@ -75,10 +67,13 @@ export async function removeComment(commentId, communityId, remove = true) {
 }
 
 // ─── Ban a user from a community ─────────────────────────────────────────────
-// Banning someone again changes the reason. The database also ends their membership.
+// Banning someone again changes the reason. The database also ends their membership,
+// and their role when they were a moderator. It fills in who gave the ban.
 export async function banUser(targetUserId, communityId, reason = '') {
+  const user = await requireUser()
   const supabase = await createClient()
-  const { user, community } = await assertMod(supabase, communityId)
+  const { name, error: moderatorError } = await checkModerator(supabase, communityId)
+  if (moderatorError) return { error: moderatorError }
 
   // Can't ban yourself
   if (targetUserId === user.id) return { error: 'Cannot ban yourself' }
@@ -92,22 +87,26 @@ export async function banUser(targetUserId, communityId, reason = '') {
       {
         community_id: communityId,
         user_id:      targetUserId,
-        banned_by:    user.id,
         reason:       banReason,
       },
       { onConflict: 'community_id,user_id' }
     )
 
+  if (error?.code === REFUSED_CODE) {
+    return { error: "You can't ban this person. Moderators can't ban the creator, each other or an admin." }
+  }
   if (error) return { error: error.message }
 
-  revalidatePath(`/c/${community.name}`)
+  revalidatePath(`/c/${name}`)
   return { success: true }
 }
 
 // ─── Unban a user ─────────────────────────────────────────────────────────────
 export async function unbanUser(targetUserId, communityId) {
+  await requireUser()
   const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
+  const { name, error: moderatorError } = await checkModerator(supabase, communityId)
+  if (moderatorError) return { error: moderatorError }
 
   const { data, error } = await supabase
     .from('community_bans')
@@ -119,6 +118,6 @@ export async function unbanUser(targetUserId, communityId) {
   if (error) return { error: error.message }
   if (data.length === 0) return { error: 'Nothing was changed. The ban may already be lifted.' }
 
-  revalidatePath(`/c/${community.name}`)
+  revalidatePath(`/c/${name}`)
   return { success: true }
 }

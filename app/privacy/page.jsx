@@ -57,12 +57,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>What you do in sma:</strong> your posts, comments, images and
-          votes, the posts you save, the communities you create or join, and the reports
-          you send.
+          votes, the posts you save, the communities you create, join or moderate, and the
+          reports you send. If you are a moderator, also who made you one and when.
         </li>
         <li>
           <strong>Notifications:</strong> who commented on your post, replied to you
-          or mentioned you, and that someone upvoted your post.
+          or mentioned you, that someone upvoted your post, and that you became a moderator.
           For each one, a message without content tells your open pages to load it. It has
           the random number of your account and is deleted after about three days.
         </li>
@@ -108,9 +108,14 @@ export default function PrivacyPage() {
           the people behind them. Please don&apos;t rely on them staying secret.
         </li>
         <li>
-          <strong>The person who created a community:</strong> the bans there with
-          their reasons, and the reports about posts and comments there. The app
-          doesn&apos;t show who sent a report.
+          <strong>Moderators:</strong> the page of a community shows everyone who moderates
+          it, and since when.
+        </li>
+        <li>
+          <strong>The moderators of a community,</strong> which includes the person who
+          created it: the bans there with their reasons, and the reports about posts and
+          comments there. The app doesn&apos;t show them who sent a report, and it
+          doesn&apos;t show you which moderator banned you.
         </li>
         <li>
           <strong>Admins of sma:</strong> the list of accounts with bans and their
@@ -159,20 +164,20 @@ export default function PrivacyPage() {
           stays as well.
         </li>
         <li>
-          Posts and comments that were removed by an admin or by the person who created
-          the community are hidden, not erased. Their text, link and image address stay
-          available to you, to that person and to admins, but not to other people. The
+          Posts and comments that were removed by an admin or by a moderator are hidden,
+          not erased. Their text, link and image address stay available to you, to the
+          moderators of the community and to admins, but not to other people. The
           title of a removed post can still appear in notifications, and an image still
           opens for anyone who already has its link.
         </li>
         <li>
           When you delete your account, we delete your profile, your email address, your
           password, your votes, your saved posts, the list of communities you joined, your
-          notifications and your pictures. Your posts with their images, your comments,
-          the communities you created and the reports you sent stay without your name. The
-          links of those images still contain the random number that your account had. If you
-          don&apos;t want your posts and comments to stay, delete them first, because you
-          can&apos;t do it afterwards.
+          roles as a moderator, your notifications and your pictures. Your posts with their
+          images, your comments, the communities you created and the reports you sent stay
+          without your name. The links of those images still contain the random number that
+          your account had. If you don&apos;t want your posts and comments to stay, delete
+          them first, because you can&apos;t do it afterwards.
         </li>
         <li>
           When you replace your picture or banner, the old file is deleted from our

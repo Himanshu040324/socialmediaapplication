@@ -74,6 +74,7 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
   }
 
   function handleDelete() {
+    setError('')
     startTransition(async () => {
       const result = await deleteFlair(flair.id, communityId)
       if (result.error) { setError(result.error); return }
@@ -85,6 +86,7 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
     return (
       <div style={{
         display:        'flex',
+        flexWrap:       'wrap',
         alignItems:     'center',
         justifyContent: 'space-between',
         gap:            '8px',
@@ -129,6 +131,7 @@ function FlairRow({ flair, communityId, onUpdated, onDeleted }) {
             </svg>
           </button>
         </div>
+        {error && <p role="alert" style={{ width: '100%', fontSize: '11px', color: '#f87171' }}>{error}</p>}
       </div>
     )
   }

@@ -2,28 +2,17 @@
 
 import { createClient }   from '@/utils/supabase/server'
 import { requireUser }    from '@/lib/auth'
+import { checkModerator } from '@/lib/moderators'
 import { revalidatePath } from 'next/cache'
 
-// ─── Guard: caller must be the community creator ──────────────────────────────
-async function assertMod(supabase, communityId) {
-  const user = await requireUser()
-
-  const { data: community } = await supabase
-    .from('communities')
-    .select('created_by, name')
-    .eq('id', communityId)
-    .single()
-
-  if (!community || community.created_by !== user.id)
-    throw new Error('Not authorized — must be community moderator')
-
-  return { user, community }
-}
+const NOT_FOUND = 'Nothing was changed. The flair may no longer exist.'
 
 // ─── Create flair ─────────────────────────────────────────────────────────────
 export async function createFlair(communityId, name, color) {
+  await requireUser()
   const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
+  const community = await checkModerator(supabase, communityId)
+  if (community.error) return { error: community.error }
 
   const { data, error } = await supabase
     .from('flairs')
@@ -39,17 +28,21 @@ export async function createFlair(communityId, name, color) {
 
 // ─── Update flair ─────────────────────────────────────────────────────────────
 export async function updateFlair(flairId, communityId, name, color) {
+  await requireUser()
   const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
+  const community = await checkModerator(supabase, communityId)
+  if (community.error) return { error: community.error }
 
   const { data, error } = await supabase
     .from('flairs')
     .update({ name: name.trim(), color })
     .eq('id', flairId)
+    .eq('community_id', communityId)
     .select('id, name, color')
-    .single()
+    .maybeSingle()
 
   if (error) return { error: error.message }
+  if (!data) return { error: NOT_FOUND }
 
   revalidatePath(`/c/${community.name}`)
   return { flair: data }
@@ -58,15 +51,20 @@ export async function updateFlair(flairId, communityId, name, color) {
 // ─── Delete flair ─────────────────────────────────────────────────────────────
 // Posts that used this flair will have flair_id set to NULL (on delete set null)
 export async function deleteFlair(flairId, communityId) {
+  await requireUser()
   const supabase = await createClient()
-  const { community } = await assertMod(supabase, communityId)
+  const community = await checkModerator(supabase, communityId)
+  if (community.error) return { error: community.error }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('flairs')
     .delete()
     .eq('id', flairId)
+    .eq('community_id', communityId)
+    .select('id')
 
   if (error) return { error: error.message }
+  if (data.length === 0) return { error: NOT_FOUND }
 
   revalidatePath(`/c/${community.name}`)
   return { success: true }

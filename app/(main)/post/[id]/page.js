@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { parseLinkedComment } from "@/lib/commentLink";
 import { countComments, getComments } from "@/lib/comments";
 import { getCommunityBan } from "@/lib/communityBans";
+import { isModerator } from "@/lib/moderators";
 import { getPost } from "@/lib/posts";
 
 export default async function PostPage({ params, searchParams }) {
@@ -25,15 +26,14 @@ export default async function PostPage({ params, searchParams }) {
 
   const { community } = post;
   const isDeleted     = post.deleted_at !== null
-  const isMod         = user.id === community.created_by
-  const { isAdmin }   = await getAdminAccess()
+  // A banned person can still read the post.
+  const [isMod, { isAdmin }, ban] = await Promise.all([
+    isModerator(supabase, community.id),
+    getAdminAccess(),
+    getCommunityBan(supabase, community.id, user.id),
+  ]);
   const canRemove     = isMod || isAdmin
-
-  // A banned person can still read the post. The creator can't be banned.
-  const ban = isMod
-    ? null
-    : await getCommunityBan(supabase, community.id, user.id);
-  const isBanned = ban !== null;
+  const isBanned      = ban !== null
 
   if (post.is_removed && !canRemove) redirect(`/c/${community.name}`);
 

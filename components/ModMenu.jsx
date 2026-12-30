@@ -4,6 +4,9 @@ import { useState, useTransition } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { removePost, pinPost, removeComment, banUser } from '@/actions/moderationActions'
 import BanReasonForm from '@/components/bans/BanReasonForm'
+import { callAction } from '@/lib/callAction'
+
+const CONNECTION_ERROR = 'Could not save this. Check your connection and try again.'
 
 // ─── Tiny inline components ───────────────────────────────────────────────────
 
@@ -36,9 +39,9 @@ function ShieldIcon() {
 //   communityName   (used in post-level actions)
 //   isPinned        boolean (posts only)
 //   isRemoved       boolean
-//   canBan          boolean, false for an admin who isn't the community's creator
-//   onRemoved(id, removed)   called optimistically
-//   onPinToggled(id, pinned) called optimistically (posts only)
+//   canBan          boolean, false for an admin who isn't a moderator of the community
+//   onRemoved(id, removed)   called when it is saved
+//   onPinToggled(id, pinned) called when it is saved (posts only)
 // ─────────────────────────────────────────────────────────────────────────────
 export default function ModMenu({
   type,
@@ -55,47 +58,62 @@ export default function ModMenu({
 }) {
   const [open,      setOpen]      = useState(false)
   const [view,      setView]      = useState('menu')   // 'menu' | 'confirmRemove' | 'ban'
+  const [error,     setError]     = useState('')
   const [isPending, startTransition] = useTransition()
 
   function handleOpenChange(nextOpen) {
     setOpen(nextOpen)
-    setView('menu')
+    showView('menu')
+  }
+
+  function showView(nextView) {
+    setView(nextView)
+    setError('')
   }
 
   function closeMenu() {
     handleOpenChange(false)
   }
 
+  // Runs a server action, and shows its error or closes the menu.
+  function save(action, onSaved) {
+    setError('')
+    startTransition(async () => {
+      const result = await callAction(action, CONNECTION_ERROR)
+      if (result.error) {
+        setError(result.error)
+        return
+      }
+      onSaved()
+      closeMenu()
+    })
+  }
+
   // ── Remove / restore ────────────────────────────────────────────────────────
   function handleRemoveConfirm() {
-    startTransition(async () => {
-      const newRemoved = !isRemoved
-      const result = type === 'post'
-        ? await removePost(targetId, communityId, newRemoved)
-        : await removeComment(targetId, communityId, newRemoved)
-
-      if (!result.error) {
-        onRemoved?.(targetId, newRemoved)
-        closeMenu()
-      }
-    })
+    const newRemoved = !isRemoved
+    const setRemoved = type === 'post' ? removePost : removeComment
+    save(
+      () => setRemoved(targetId, communityId, newRemoved),
+      () => onRemoved?.(targetId, newRemoved)
+    )
   }
 
   // ── Pin / unpin ─────────────────────────────────────────────────────────────
   function handlePinToggle() {
-    startTransition(async () => {
-      const newPinned = !isPinned
-      const result = await pinPost(targetId, communityId, newPinned)
-      if (!result.error) {
-        onPinToggled?.(targetId, newPinned)
-        closeMenu()
-      }
-    })
+    const newPinned = !isPinned
+    save(
+      () => pinPost(targetId, communityId, newPinned),
+      () => onPinToggled?.(targetId, newPinned)
+    )
   }
 
   // ── Ban ─────────────────────────────────────────────────────────────────────
   async function handleBan(reason) {
-    const result = await banUser(targetAuthorId, communityId, reason)
+    const result = await callAction(
+      () => banUser(targetAuthorId, communityId, reason),
+      CONNECTION_ERROR
+    )
     if (!result.error) closeMenu()
     return result
   }
@@ -151,7 +169,7 @@ export default function ModMenu({
 
                 {/* Remove / Restore */}
                 <button
-                  onClick={() => setView('confirmRemove')}
+                  onClick={() => showView('confirmRemove')}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium hover:bg-mv-surface-2 transition-colors text-left text-red-400 hover:text-red-300"
                 >
                   <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
@@ -164,7 +182,7 @@ export default function ModMenu({
                 {/* Ban user */}
                 {canBan && (
                   <button
-                    onClick={() => setView('ban')}
+                    onClick={() => showView('ban')}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-orange-400 hover:text-orange-300 hover:bg-mv-surface-2 transition-colors text-left"
                   >
                     <svg width="12" height="12" viewBox="0 0 14 14" fill="none" className="shrink-0">
@@ -194,7 +212,7 @@ export default function ModMenu({
                     {isPending ? '…' : isRemoved ? 'Restore' : 'Remove'}
                   </button>
                   <button
-                    onClick={() => setView('menu')}
+                    onClick={() => showView('menu')}
                     className="flex-1 h-7 text-xs font-medium rounded-lg text-mv-dim hover:text-mv-muted border border-mv-border hover:bg-mv-surface-2 transition-colors"
                   >
                     Cancel
@@ -208,11 +226,14 @@ export default function ModMenu({
               <BanReasonForm
                 submitLabel="Ban User"
                 onSubmit={handleBan}
-                onCancel={() => setView('menu')}
+                onCancel={() => showView('menu')}
               >
                 Ban <span className="font-semibold text-mv-text">u/{targetAuthorName ?? 'user'}</span> from this community?
               </BanReasonForm>
             )}
+
+            {/* The ban form shows its own errors. */}
+            {error && <p role="alert" className="px-3 pb-3 text-xs text-red-400">{error}</p>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
